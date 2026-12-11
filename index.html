@@ -678,6 +678,10 @@ var WORDFLOW_SEASON = (function () {
   }
 
   .intro-icon { width: 64px; height: 64px; border-radius: 14px; }
+  /* The Christmas logo is a transparent cutout (taller than wide), not
+     a rounded square: same height on screen, natural width, no corners
+     to round. */
+  html[data-season="christmas"] .intro-icon { width: auto; border-radius: 0; }
 
   .intro-meta {
     color: var(--text-dim);
@@ -3352,7 +3356,11 @@ const introOverlay = document.getElementById("intro-overlay");
 
 // Seasonal logo on the intro card (see SEASONAL THEME in <head>).
 if (WORDFLOW_SEASON) {
-  document.querySelector(".intro-icon").src = `apple-touch-icon-${WORDFLOW_SEASON}.png`;
+  // Christmas shows the logo with no background square, so the page's
+  // falling snow is what sits behind it (see .intro-icon in the CSS).
+  document.querySelector(".intro-icon").src = WORDFLOW_SEASON === "christmas"
+    ? "wordflow-logo-christmas.png"
+    : `apple-touch-icon-${WORDFLOW_SEASON}.png`;
 }
 if (WORDFLOW_SEASON === "christmas") document.getElementById("tagline-emoji").textContent = "🎄";
 const startBtn = document.getElementById("start-btn");
