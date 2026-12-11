@@ -16,50 +16,51 @@
 
 <script>
 /* SEASONAL THEME
-   The game wears its fall colors (and fall icons, and the falling
-   leaves on the win screen) from the first day of fall to the first
-   day of winter, every year, automatically. The rest of the year it
-   uses the original blue theme.
+   The game dresses for the season automatically, every year:
 
-   "First day of fall" is the September equinox and "first day of
-   winter" the December solstice, computed astronomically (Meeus's
-   mean-equinox formulas, accurate to minutes) and turned into a US
-   Eastern date, so the theme flips at the same midnight ET as the
-   daily puzzle.
+     fall       from the first day of fall (the September equinox)
+                through November 30: fall colors, fall icons, and
+                falling leaves on the win screen.
+     christmas  all of December: Christmas colors, snow-capped icons,
+                and falling snow on the win screen.
+
+   The rest of the year it uses the original blue theme.
+
+   The equinox is computed astronomically (Meeus's mean-equinox
+   formula, accurate to minutes) and turned into a US Eastern date.
+   All dates are US Eastern, so the theme flips at the same midnight
+   ET as the daily puzzle.
 
    Runs in <head>, before the page paints, so there is never a flash
-   of the wrong colors. Preview any theme with ?season=fall or
-   ?season=off in the URL. */
+   of the wrong colors. Preview any theme with ?season=fall,
+   ?season=christmas or ?season=off in the URL. */
 var WORDFLOW_SEASON = (function () {
   function easternKey(d) {
     return new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
     }).format(d);
   }
-  // Julian Ephemeris Day of a mean equinox/solstice -> Eastern date key
+  // Julian Ephemeris Day of a mean equinox -> Eastern date key
   function keyFromJDE(jde) { return easternKey(new Date((jde - 2440587.5) * 86400000)); }
   function fallStart(year) {    // September equinox
     var Y = (year - 2000) / 1000;
     return keyFromJDE(2451810.21715 + 365242.01767 * Y - 0.11575 * Y * Y
                       + 0.00337 * Y * Y * Y + 0.00078 * Y * Y * Y * Y);
   }
-  function winterStart(year) {  // December solstice
-    var Y = (year - 2000) / 1000;
-    return keyFromJDE(2451900.05952 + 365242.74049 * Y - 0.06223 * Y * Y
-                      - 0.00823 * Y * Y * Y + 0.00032 * Y * Y * Y * Y);
-  }
+  var SEASONS = ["fall", "christmas"];
   var season = "";
   try {
     var today = easternKey(new Date());
     var year = +today.slice(0, 4);
-    if (today >= fallStart(year) && today < winterStart(year)) season = "fall";
+    if (today >= year + "-12-01") season = "christmas";
+    else if (today >= fallStart(year)) season = "fall";
     var forced = new URLSearchParams(location.search).get("season");
-    if (forced !== null) season = forced === "fall" ? "fall" : "";
+    if (forced !== null) season = SEASONS.indexOf(forced) >= 0 ? forced : "";
   } catch (e) { /* very old browser: keep the default theme */ }
 
   if (season) {
     document.documentElement.setAttribute("data-season", season);
-    // Seasonal icon set: favicon-fall.png, apple-touch-icon-fall.png
+    // Seasonal icon set: favicon-<season>.png, apple-touch-icon-<season>.png
     var links = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
     for (var i = 0; i < links.length; i++) {
       links[i].href = links[i].getAttribute("href").replace(".png", "-" + season + ".png");
@@ -138,6 +139,49 @@ var WORDFLOW_SEASON = (function () {
     --start-glow: rgba(242, 140, 40, 0.35);
     --start-glow-2: rgba(200, 64, 44, 0.6);
     --overlay-dim: rgba(12, 8, 5, 0.75);
+  }
+
+  /* Christmas palette: pine-night greens, Christmas red, holly green,
+     star gold. Switched on by the SEASONAL THEME script in <head>. */
+  html[data-season="christmas"] {
+    --bg: #0b1511;
+    --surface: #12211a;
+    --surface-2: #1b2f26;
+    --tile-empty: #22392f;
+    --tile-border: #345548;
+    --tile-focus: #4d7868;
+    --text: #f3f8f4;
+    --text-dim: #8fa99c;
+    --accent: #f0434e;
+    --accent-2: #be1c36;
+    --green: #2aa55c;
+    --green-dark: #1c8347;
+    --red: #ff4d5a;
+    --gold: #ffd14d;
+    --gold-2: #f5a53a;
+    --strike-glow: rgba(255, 77, 90, 0.45);
+    --hint-glow: rgba(255, 209, 77, 0.35);
+    --start-glow: rgba(240, 67, 78, 0.35);
+    --start-glow-2: rgba(190, 28, 54, 0.6);
+    --overlay-dim: rgba(5, 11, 8, 0.75);
+    --frost: #a9dcff;
+  }
+  /* Red is the strike color, so the letters the game gives away (the
+     anchor word, each free first letter) and the ring around the row
+     in play are frost blue instead of the red accent. That keeps the
+     board's language the same as the blue theme: blue is given, gold
+     is a hint, green is solved, red is a strike. */
+  html[data-season="christmas"] .tile.anchor,
+  html[data-season="christmas"] .tile.given,
+  html[data-season="christmas"] .demo-tile.b {
+    border-color: var(--frost);
+    color: var(--frost);
+  }
+  html[data-season="christmas"] .word-row.focused { box-shadow: 0 0 0 2px var(--frost); }
+  /* Green fading into red goes muddy in the middle; tree green to star
+     gold does not. */
+  html[data-season="christmas"] #victory-modal h2 {
+    background-image: linear-gradient(90deg, var(--green), var(--gold));
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -980,6 +1024,19 @@ var WORDFLOW_SEASON = (function () {
     from { transform: translateX(calc(var(--sway) * -1)) rotate(-18deg); }
     to   { transform: translateX(var(--sway)) rotate(18deg); }
   }
+  /* Snow (win screen, Christmas season only) reuses the leaf motion:
+     same fall and sway, but white, smaller, and barely spinning. */
+  .leaf.snow {
+    color: #fff;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.55);
+  }
+  .leaf.snow .dot {
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  }
   @media (prefers-reduced-motion: reduce) {
     .leaf { display: none; }
   }
@@ -1015,7 +1072,7 @@ var WORDFLOW_SEASON = (function () {
   <footer id="tagline">
     <!-- Unhidden by JS once today's puzzle is solved (see §2b) -->
     <button id="footer-past-btn" hidden>⏪ Play past puzzles</button>
-    A new puzzle every day ✨
+    A new puzzle every day <span id="tagline-emoji">✨</span>
   </footer>
 
   <!-- Invisible input: gives us keyboard events on mobile & desktop alike -->
@@ -2908,6 +2965,7 @@ function showVictoryModal() {
   fillBoardLines();
   overlay.classList.add("visible");
   if (WORDFLOW_SEASON === "fall") dropLeaves();
+  if (WORDFLOW_SEASON === "christmas") dropSnow();
 }
 
 /** Drops a few autumn leaves from the top of the screen over the
@@ -2932,6 +2990,33 @@ function dropLeaves(count = 14) {
       if (e.animationName === "leafFall") leaf.remove();
     });
     document.body.appendChild(leaf);
+  }
+}
+
+/** Christmas version of dropLeaves(): a flurry of snow over the victory
+    modal. Mostly plain round flakes, with a snowflake glyph mixed in
+    (U+FE0E asks for the plain text glyph, not the blue emoji). */
+function dropSnow(count = 36) {
+  for (let i = 0; i < count; i++) {
+    const flake = document.createElement("div");
+    flake.className = "leaf snow";
+    flake.setAttribute("aria-hidden", "true");
+    const r = (min, max) => min + Math.random() * (max - min);
+    const glyph = i % 4 === 0;
+    flake.style.setProperty("--x", `${r(1, 97)}vw`);
+    flake.style.setProperty("--size", glyph ? `${r(16, 26)}px` : `${r(4, 9)}px`);
+    flake.style.setProperty("--dur", `${r(6, 11)}s`);
+    flake.style.setProperty("--delay", `${r(0, 5)}s`);
+    flake.style.setProperty("--sway", `${r(10, 30)}px`);
+    flake.style.setProperty("--spin", `${r(-90, 90)}deg`);
+    const inner = document.createElement("span");
+    if (glyph) inner.textContent = "\u2744\uFE0E";
+    else inner.className = "dot";
+    flake.appendChild(inner);
+    flake.addEventListener("animationend", e => {
+      if (e.animationName === "leafFall") flake.remove();
+    });
+    document.body.appendChild(flake);
   }
 }
 
@@ -3060,6 +3145,7 @@ const introOverlay = document.getElementById("intro-overlay");
 if (WORDFLOW_SEASON) {
   document.querySelector(".intro-icon").src = `apple-touch-icon-${WORDFLOW_SEASON}.png`;
 }
+if (WORDFLOW_SEASON === "christmas") document.getElementById("tagline-emoji").textContent = "🎄";
 const startBtn = document.getElementById("start-btn");
 
 // "Puzzle #1 · July 18, 2026" — the date key is parsed as UTC and
