@@ -826,6 +826,16 @@ var WORDFLOW_SEASON = (function () {
     margin-top: 12px;
     padding: 8px;
   }
+  /* The link to the sister game, WordSpan: quiet, last on the win screen */
+  .sister-link {
+    display: block;
+    margin-top: 6px;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    text-decoration: none;
+  }
+  .sister-link b { color: var(--accent); font-weight: 700; }
+  .sister-link[hidden] { display: none; }
 
   /* Win-screen extras: percentile, personal best, and the
      leaderboard rank with its name form. Every line is empty (and
@@ -1268,6 +1278,9 @@ var WORDFLOW_SEASON = (function () {
       <button id="open-stats-win">📊 Stats &amp; Top 10</button>
       <button id="past-btn">⏪ Play past puzzles</button>
       <button id="close-modal">Close</button>
+      <!-- Sister game. ?from=wordflow lets WordSpan count the click-throughs.
+           Hidden until WordSpan's launch day (see showVictoryModal). -->
+      <a class="sister-link" id="sister-link" href="https://dailywordspan.com/?from=wordflow" hidden>Now try today's <b>WordSpan</b> ›</a>
     </div>
   </div>
 
@@ -3171,6 +3184,8 @@ function showVictoryModal() {
   // Today is solved (or this is a past puzzle, which needs that), so
   // the list stays reachable from the footer after this modal closes.
   document.getElementById("footer-past-btn").hidden = false;
+  // WordSpan's first puzzle is 2026-12-12 (Eastern): no link before then.
+  document.getElementById("sister-link").hidden = todayKey < "2026-12-12";
   document.getElementById("final-hints").textContent = state.hints;
   if (PAST_DAY) document.getElementById("win-sub").textContent = `You solved WordFlow #${puzzle.number}.`;
   fillAverageComparison();
