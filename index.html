@@ -141,17 +141,18 @@ var WORDFLOW_SEASON = (function () {
     --overlay-dim: rgba(12, 8, 5, 0.75);
   }
 
-  /* Christmas palette: pine-night greens, Christmas red, holly green,
-     star gold. Switched on by the SEASONAL THEME script in <head>. */
+  /* Christmas palette: a snowy winter night. Cold evergreen background,
+     snow-white tiles, Christmas red, holly green, star gold. Switched
+     on by the SEASONAL THEME script in <head>. */
   html[data-season="christmas"] {
-    --bg: #0b1511;
-    --surface: #12211a;
-    --surface-2: #1b2f26;
-    --tile-empty: #22392f;
-    --tile-border: #345548;
-    --tile-focus: #4d7868;
-    --text: #f3f8f4;
-    --text-dim: #8fa99c;
+    --bg: #0a161b;
+    --surface: #11232b;
+    --surface-2: #1a323c;
+    --tile-empty: #223b46;
+    --tile-border: #36586a;
+    --tile-focus: #4f7c92;
+    --text: #f3f8fa;
+    --text-dim: #93adb8;
     --accent: #f0434e;
     --accent-2: #be1c36;
     --green: #2aa55c;
@@ -163,21 +164,123 @@ var WORDFLOW_SEASON = (function () {
     --hint-glow: rgba(255, 209, 77, 0.35);
     --start-glow: rgba(240, 67, 78, 0.35);
     --start-glow-2: rgba(190, 28, 54, 0.6);
-    --overlay-dim: rgba(5, 11, 8, 0.75);
+    --overlay-dim: rgba(5, 11, 14, 0.75);
     --frost: #a9dcff;
-  }
-  /* Red is the strike color, so the letters the game gives away (the
-     anchor word, each free first letter) and the ring around the row
-     in play are frost blue instead of the red accent. That keeps the
-     board's language the same as the blue theme: blue is given, gold
-     is a hint, green is solved, red is a strike. */
-  html[data-season="christmas"] .tile.anchor,
-  html[data-season="christmas"] .tile.given,
-  html[data-season="christmas"] .demo-tile.b {
-    border-color: var(--frost);
-    color: var(--frost);
+    /* Snow-white tiles with dark letters (see the --tile-* and
+       --given-* fallbacks in the Tiles section).
+       Red is the strike color, so the letters the game gives away (the
+       anchor word, each free first letter) sit on ice blue instead of
+       the red accent, and the ring around the row in play is frost
+       blue. That keeps the board's language the same as the blue
+       theme: blue is given, gold is a hint, green is solved, red is a
+       strike. */
+    --tile-bg: #ffffff;
+    --tile-line: #c6dbe8;
+    --tile-ink: #10222b;
+    --tile-typed-line: #5fa8dc;
+    --tile-shade: inset 0 -3px 0 rgba(150, 190, 215, 0.35);
+    --given-bg: #d6ecfb;
+    --given-line: #7dbff0;
+    --given-ink: #135fa8;
   }
   html[data-season="christmas"] .word-row.focused { box-shadow: 0 0 0 2px var(--frost); }
+  /* A frosted line under the header instead of the dark rule. */
+  html[data-season="christmas"] header { border-bottom-color: rgba(255, 255, 255, 0.35); }
+
+  /* Snow settled on the logo. Two copies of the word are stacked on
+     the real one: a white copy nudged upward (::before), then the
+     red gradient again on top (::after). All that is left showing of
+     the white copy is a cap of snow on every upward edge. The mask
+     keeps snow off the bottoms of the round letters so they stay
+     easy to read. Needs data-text="WordFlow" on the element. */
+  html[data-season="christmas"] .logo { position: relative; }
+  html[data-season="christmas"] .logo::before,
+  html[data-season="christmas"] .logo::after {
+    content: attr(data-text);
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+  html[data-season="christmas"] .logo::before {
+    -webkit-text-fill-color: #fff;
+    color: #fff;
+    transform: translateY(-0.085em);
+    text-shadow: 0.03em -0.035em 0 #fff, -0.03em -0.035em 0 #fff,
+                 0 -0.02em 0.04em rgba(255, 255, 255, 0.9);
+    -webkit-mask-image: linear-gradient(#000 56%, transparent 64%);
+    mask-image: linear-gradient(#000 56%, transparent 64%);
+  }
+  html[data-season="christmas"] .logo::after {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Light snowfall behind the board and behind the intro card. Each
+     layer is a repeating pattern of dots one pattern-height taller
+     than the screen, slid down by exactly one pattern-height on a
+     loop, so the loop has no seam and only a transform is animated.
+     It sits behind the content and never catches taps. */
+  html[data-season="christmas"] body { background: transparent; }
+  html[data-season="christmas"] body::before,
+  html[data-season="christmas"] body::after,
+  html[data-season="christmas"] #intro-overlay::before,
+  html[data-season="christmas"] #intro-overlay::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+  html[data-season="christmas"] body::before,
+  html[data-season="christmas"] body::after { z-index: -1; }
+  html[data-season="christmas"] #intro-card { position: relative; z-index: 1; }
+  html[data-season="christmas"] body::before,
+  html[data-season="christmas"] #intro-overlay::before {
+    top: -340px;
+    opacity: 0.5;
+    background-image:
+      radial-gradient(circle, #fff 0 1.4px, transparent 2.2px),
+      radial-gradient(circle, #fff 0 1px, transparent 1.8px),
+      radial-gradient(circle, #fff 0 1.4px, transparent 2.2px),
+      radial-gradient(circle, #fff 0 1px, transparent 1.8px),
+      radial-gradient(circle, #fff 0 1.2px, transparent 2px),
+      radial-gradient(circle, #fff 0 1px, transparent 1.8px),
+      radial-gradient(circle, #fff 0 1.4px, transparent 2.2px),
+      radial-gradient(circle, #fff 0 1px, transparent 1.8px);
+    background-size: 340px 340px;
+    background-position: 30px 50px, 140px 190px, 250px 110px, 80px 290px,
+                         200px 20px, 310px 250px, 10px 160px, 180px 320px;
+    animation: snowDrift 26s linear infinite;
+  }
+  html[data-season="christmas"] body::after,
+  html[data-season="christmas"] #intro-overlay::after {
+    top: -460px;
+    opacity: 0.75;
+    background-image:
+      radial-gradient(circle, #fff 0 2px, transparent 3.2px),
+      radial-gradient(circle, #fff 0 1.6px, transparent 2.8px),
+      radial-gradient(circle, #fff 0 2.4px, transparent 3.6px),
+      radial-gradient(circle, #fff 0 1.8px, transparent 3px),
+      radial-gradient(circle, #fff 0 2.2px, transparent 3.4px),
+      radial-gradient(circle, #fff 0 1.6px, transparent 2.8px);
+    background-size: 460px 460px;
+    background-position: 60px 100px, 290px 320px, 380px 30px, 170px 230px,
+                         430px 200px, 110px 410px;
+    animation: snowDriftNear 17s linear infinite;
+  }
+  @keyframes snowDrift { to { transform: translateY(340px); } }
+  @keyframes snowDriftNear { to { transform: translateY(460px); } }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-season="christmas"] body::before,
+    html[data-season="christmas"] body::after,
+    html[data-season="christmas"] #intro-overlay::before,
+    html[data-season="christmas"] #intro-overlay::after { animation: none; }
+  }
   /* Green fading into red goes muddy in the middle; tree green to star
      gold does not. */
   html[data-season="christmas"] #victory-modal h2 {
@@ -370,9 +473,13 @@ var WORDFLOW_SEASON = (function () {
     font-weight: 700;
     text-transform: uppercase;
     border-radius: 8px;
-    background: var(--tile-empty);
-    border: 2px solid var(--tile-border);
-    color: var(--text);
+    /* The --tile-* and --given-* names are optional per-theme
+       overrides (the Christmas theme sets them for white tiles);
+       every other theme falls through to the shared palette. */
+    background: var(--tile-bg, var(--tile-empty));
+    border: 2px solid var(--tile-line, var(--tile-border));
+    color: var(--tile-ink, var(--text));
+    box-shadow: var(--tile-shade, none);
     /* Smooth transition used when letters are revealed */
     transition: background 0.35s ease, border-color 0.35s ease,
                 color 0.35s ease, transform 0.35s ease;
@@ -383,9 +490,9 @@ var WORDFLOW_SEASON = (function () {
      style: both are "given", not something the player earned or paid
      a strike for. */
   .tile.anchor, .tile.given {
-    background: var(--surface-2);
-    border-color: var(--accent);
-    color: var(--accent);
+    background: var(--given-bg, var(--surface-2));
+    border-color: var(--given-line, var(--accent));
+    color: var(--given-ink, var(--accent));
   }
 
   /* A letter revealed by the hint button or the countdown timer (costs a strike) */
@@ -393,12 +500,13 @@ var WORDFLOW_SEASON = (function () {
     background: var(--gold);
     border-color: var(--gold);
     color: #1a1a1a;
+    box-shadow: none;
   }
 
   /* Letters the player has typed but not yet submitted */
   .tile.typed {
-    border-color: var(--tile-focus);
-    color: var(--text);
+    border-color: var(--tile-typed-line, var(--tile-focus));
+    color: var(--tile-ink, var(--text));
   }
 
   /* Solved word — green flip-style reveal */
@@ -406,6 +514,7 @@ var WORDFLOW_SEASON = (function () {
     background: var(--green);
     border-color: var(--green);
     color: #fff;
+    box-shadow: none;
   }
   @keyframes flipIn {
     0%   { transform: rotateX(90deg); }
@@ -604,8 +713,8 @@ var WORDFLOW_SEASON = (function () {
   }
   .demo-tile.g { background: var(--green); color: #fff; }
   .demo-tile.h { background: var(--gold); color: #1a1a1a; }
-  .demo-tile.b { background: var(--surface-2); border: 2px solid var(--accent); color: var(--accent); }
-  .demo-tile.e { background: var(--tile-empty); border: 2px solid var(--tile-border); }
+  .demo-tile.b { background: var(--given-bg, var(--surface-2)); border: 2px solid var(--given-line, var(--accent)); color: var(--given-ink, var(--accent)); }
+  .demo-tile.e { background: var(--tile-bg, var(--tile-empty)); border: 2px solid var(--tile-line, var(--tile-border)); }
 
   .avg-strikes {
     color: var(--gold);
@@ -1060,7 +1169,7 @@ var WORDFLOW_SEASON = (function () {
   <button id="hint-btn">💡 Next Letter</button>
 
   <header>
-    <h1 class="logo">WordFlow</h1>
+    <h1 class="logo" data-text="WordFlow">WordFlow</h1>
     <button id="stats-btn" aria-label="Your stats and today's top 10">📊</button>
   </header>
 
@@ -1088,7 +1197,7 @@ var WORDFLOW_SEASON = (function () {
   <div id="intro-overlay">
     <div id="intro-card">
       <img src="apple-touch-icon.png" alt="" class="intro-icon">
-      <h1 class="logo">WordFlow</h1>
+      <h1 class="logo" data-text="WordFlow">WordFlow</h1>
       <div class="intro-meta" id="intro-meta"><!-- "Puzzle #N · date" via JS --></div>
       <p class="instructions">
         <strong>CONNECT THE WORDS,<br>BEAT THE CLOCK.</strong>
