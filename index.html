@@ -836,6 +836,60 @@ var WORDFLOW_SEASON = (function () {
   }
   .sister-link b { color: var(--accent); font-weight: 700; }
   .sister-link[hidden] { display: none; }
+  /* The launch card for WordSpan: stands in for the quiet link above
+     on a player's first few wins, then retires for good (see
+     showSisterPromo). The whole card is the link; the ✕ sits on top. */
+  .sister-card {
+    position: relative;
+    margin-top: 12px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+  .sister-card[hidden] { display: none; }
+  .sister-card a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 38px 12px 14px;
+    text-align: left;
+    text-decoration: none;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  .sister-card b { display: block; color: var(--text); font-size: 0.95rem; }
+  .sister-card em { font-style: normal; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  /* WordSpan's mark, drawn small: two letter tiles with dots between */
+  .sister-mark { flex: none; display: flex; align-items: center; gap: 3px; }
+  .sister-mark span {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+  .sister-mark i { font-style: normal; color: var(--gold); font-size: 0.55rem; letter-spacing: 1px; }
+  /* WordSpan's Christmas mark is a red W and a green N */
+  html[data-season="christmas"] .sister-mark span:last-child {
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+  }
+  #sister-dismiss {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
 
   /* Win-screen extras: percentile, personal best, and the
      leaderboard rank with its name form. Every line is empty (and
@@ -1053,6 +1107,16 @@ var WORDFLOW_SEASON = (function () {
     padding: 8px 14px;
   }
   #footer-past-btn[hidden] { display: none; }
+  /* Sister-game line under a finished puzzle (see showSisterPromo) */
+  #footer-sister {
+    display: block;
+    margin: 0 auto 10px;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+  #footer-sister b { color: var(--accent); font-weight: 700; }
+  #footer-sister[hidden] { display: none; }
 
   /* Strike distribution: one column per strike count, 10+ pooled */
   .dist { display: flex; align-items: flex-end; gap: 2px; height: 104px; }
@@ -1195,6 +1259,8 @@ var WORDFLOW_SEASON = (function () {
   <footer id="tagline">
     <!-- Unhidden by JS once today's puzzle is solved (see §2b) -->
     <button id="footer-past-btn" hidden>⏪ Play past puzzles</button>
+    <!-- Sister game: only once the puzzle on screen is solved -->
+    <a id="footer-sister" href="https://dailywordspan.com/?from=wordflow" hidden>Done for today? Try <b>WordSpan</b> ›</a>
     A new puzzle every day <span id="tagline-emoji">✨</span>
   </footer>
 
@@ -1277,9 +1343,18 @@ var WORDFLOW_SEASON = (function () {
       <button id="share-btn">📤 Share Result</button>
       <button id="open-stats-win">📊 Stats &amp; Top 10</button>
       <button id="past-btn">⏪ Play past puzzles</button>
+      <!-- Sister game, launch card: shown on a player's first few wins
+           in place of the quiet link below (see showSisterPromo). -->
+      <div class="sister-card" id="sister-card" hidden>
+        <a id="sister-card-link" href="https://dailywordspan.com/?from=wordflow">
+          <span class="sister-mark" aria-hidden="true"><span>W</span><i>•••</i><span>N</span></span>
+          <span><b>New: WordSpan</b>A 90-second word sprint. <em>Play today's ›</em></span>
+        </a>
+        <button id="sister-dismiss" aria-label="Dismiss">✕</button>
+      </div>
       <button id="close-modal">Close</button>
       <!-- Sister game. ?from=wordflow lets WordSpan count the click-throughs.
-           Hidden until WordSpan's launch day (see showVictoryModal). -->
+           Hidden until WordSpan's launch day (see showSisterPromo). -->
       <a class="sister-link" id="sister-link" href="https://dailywordspan.com/?from=wordflow" hidden>Now try today's <b>WordSpan</b> ›</a>
     </div>
   </div>
@@ -3180,12 +3255,54 @@ function fillWinNotes() {
     winNotes && winNotes.personalBest ? "⭐ New personal best!" : "";
 }
 
+/* ---------- Sister game (WordSpan) ----------
+   Only ever shown once the puzzle on screen is solved, never before
+   or during play:
+   - a launch card on the win screen, on at most SISTER_CARD_DAYS
+     different days, and never again once it is clicked or dismissed;
+   - otherwise the quiet link on the last line of the win screen;
+   - one line in the footer, for after the win screen is closed.
+   Nothing shows before WordSpan's first puzzle (Eastern date). */
+const SISTER_KEY = "wordflow-sister";   // { n: days the card was shown, last: the latest of them, done: retired }
+const SISTER_LAUNCH = "2026-12-12";
+const SISTER_CARD_DAYS = 3;
+
+function loadSister() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SISTER_KEY));
+    return s && typeof s === "object" && !Array.isArray(s) ? s : {};
+  } catch (e) { return {}; }
+}
+
+function saveSister(s) {
+  try { localStorage.setItem(SISTER_KEY, JSON.stringify(s)); } catch (e) { /* card just shows again */ }
+}
+
+function showSisterPromo() {
+  const live = todayKey >= SISTER_LAUNCH;
+  const s = loadSister();
+  const seen = Number.isInteger(s.n) ? s.n : 0;
+  // Reopening the win screen on a day already counted keeps the card.
+  const card = live && !s.done && (s.last === todayKey || seen < SISTER_CARD_DAYS);
+  if (card && s.last !== todayKey) saveSister({ n: seen + 1, last: todayKey });
+  document.getElementById("sister-card").hidden = !card;
+  document.getElementById("sister-link").hidden = !live || card;
+  document.getElementById("footer-sister").hidden = !live;
+}
+
+/** Clicked or dismissed: the card has done its job, the quiet link takes over. */
+function retireSisterCard() {
+  saveSister({ ...loadSister(), done: true });
+  showSisterPromo();
+}
+document.getElementById("sister-dismiss").addEventListener("click", retireSisterCard);
+document.getElementById("sister-card-link").addEventListener("click", retireSisterCard);
+
 function showVictoryModal() {
   // Today is solved (or this is a past puzzle, which needs that), so
   // the list stays reachable from the footer after this modal closes.
   document.getElementById("footer-past-btn").hidden = false;
-  // WordSpan's first puzzle is 2026-12-12 (Eastern): no link before then.
-  document.getElementById("sister-link").hidden = todayKey < "2026-12-12";
+  showSisterPromo();
   document.getElementById("final-hints").textContent = state.hints;
   if (PAST_DAY) document.getElementById("win-sub").textContent = `You solved WordFlow #${puzzle.number}.`;
   fillAverageComparison();

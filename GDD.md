@@ -42,7 +42,10 @@ The game is deliberately **not framed as competitive** — it can be played solo
 - A victory modal shows the final strike count, a one-line comparison against today's global average ("2.4 fewer strikes than today's average", green when under it; "N more strikes than…" when over; "Right on today's average" within 0.05), and a **Share** button. The comparison reuses the average already fetched for the intro, read *before* this player's result is reported, so players are measured against the field they played. If the stats fetch failed the line stays empty and its margin collapses, leaving the modal's original spacing.
 - Share uses the native share sheet on mobile (Web Share API) and clipboard-copy on desktop. Format:
   `WordFlow #<puzzleNumber> | Strikes: <N> 🔴 | Can you beat me?` + the game URL.
-- The last line of the modal is a quiet link to the sister game: "Now try today's **WordSpan** ›" → `https://dailywordspan.com/?from=wordflow` (WordSpan counts those click-throughs). It is hidden until WordSpan's launch day, 2026-12-12 Eastern.
+- **Sister game (WordSpan).** Shown only once the puzzle on screen is solved, never before or during play, and not at all before WordSpan's launch day, 2026-12-12 Eastern. All three links go to `https://dailywordspan.com/?from=wordflow` (WordSpan counts those click-throughs).
+  - **Launch card**, between "Play past puzzles" and Close: "New: WordSpan. A 90-second word sprint. Play today's ›" with an ✕. It shows on at most 3 different days per device and never again once it is clicked or dismissed (`wordflow-sister` in localStorage).
+  - **Quiet link**, the last line of the modal, whenever the card is not showing: "Now try today's **WordSpan** ›".
+  - **Footer line**, for after the modal is closed: "Done for today? Try **WordSpan** ›".
 
 ### Start screen (intro overlay)
 - Shown before play; the timer does NOT start until the player presses **▶ START**.
