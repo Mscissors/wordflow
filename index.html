@@ -14,6 +14,10 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
+<!-- The display typeface (see @font-face below), fetched early so the
+     logo doesn't change font a moment after the page appears -->
+<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+
 <script>
 /* SEASONAL THEME
    The game dresses for the season automatically, every year:
@@ -86,15 +90,17 @@ var WORDFLOW_SEASON = (function () {
 <style>
   /* ============================================================
      WORDFLOW — STYLES
-     Mobile-first, clean & modern. CSS custom properties make
-     theming trivial; transitions handle all reveal animations.
+     Mobile-first. The palettes, the seasonal themes and the finish
+     are shared with the sister game WordSpan (dailywordspan.com):
+     tiles and buttons are solid pieces with an edge under them,
+     panels are lit from above, icons are drawn (not emoji), and the
+     page has a lit, grained backdrop.
      ============================================================ */
   :root {
     /* Default (non-seasonal) palette */
     --bg: #0f1117;
     --surface: #1a1d27;
     --surface-2: #232736;
-    --tile-empty: #2a2f40;
     --tile-border: #3a4056;
     --tile-focus: #4a5578;
     --text: #eef0f6;
@@ -102,18 +108,88 @@ var WORDFLOW_SEASON = (function () {
     --accent: #5b8cff;
     --accent-2: #7c5bff;
     --green: #35c47c;
-    --green-dark: #2a9d63;
     --red: #ff4757;
     --gold: #ffd166;
-    --gold-2: #ffb347;                       /* end of the hint button gradient */
+    --gold-2: #ffb347;
     --strike-glow: rgba(255, 71, 87, 0.45);
     --hint-glow: rgba(255, 209, 102, 0.35);
     --start-glow: rgba(91, 140, 255, 0.35);
     --start-glow-2: rgba(124, 91, 255, 0.6);
     --overlay-dim: rgba(8, 10, 15, 0.75);
-    --radius: 12px;
+    --radius: 14px;
     --tile-size: clamp(38px, 9vw, 52px);
     --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --display: 'Fredoka', var(--font);
+
+    /* MATERIALS. Tiles, buttons and badges are drawn as solid pieces
+       lit from above: a face that runs from -top to -bot, standing on
+       a darker -edge. Every theme sets this whole list, in plain
+       colors, so nothing here depends on a newer browser.
+         slot   an empty tile: a hollow waiting for its letter
+         tile   a letter the player has typed
+         given  the anchor word and each free first letter
+         gold   a letter that cost a strike, and the Next Letter button
+         ok     green: a solved word
+         bad    red: the strike counter
+         btn    the edge under a main button (its face is the accent) */
+    --slot-bg: rgba(0, 0, 0, 0.26);
+    --slot-line: #3a4056;
+    --slot-shade: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+    --tile-top: #373d57;
+    --tile-bot: #282d41;
+    --tile-edge: #10121b;
+    --tile-line: #4b5273;
+    --tile-ink: #eef0f6;
+    --tile-typed-line: #6672a0;
+    --tile-shine: rgba(255, 255, 255, 0.12);     /* the lit top rim of a tile */
+    --ink-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);   /* under a light letter on a dark tile */
+    --given-top: #34498f;
+    --given-bot: #232f5e;
+    --given-edge: #0d1330;
+    --given-line: #6f9bff;
+    --given-ink: #e9f0ff;
+    --given-glow: rgba(91, 140, 255, 0.38);
+    --ok-top: #4bdc93;
+    --ok-bot: #2bb46f;
+    --ok-edge: #16774a;
+    --ok-glow: rgba(53, 196, 124, 0.45);
+    --gold-top: #ffe596;
+    --gold-bot: #ffb841;
+    --gold-edge: #b06f12;
+    --gold-ink: #3d2600;
+    --bad-top: #ff6b78;
+    --bad-bot: #e8323f;
+    --bad-edge: #8f1622;
+    --btn-edge: #3a2fa6;
+
+    /* SURFACES */
+    --hairline: rgba(255, 255, 255, 0.09);   /* the light rim on panels, pills and wells */
+    --well: rgba(0, 0, 0, 0.28);             /* a hollow pressed into the page */
+    --rule: var(--tile-border);              /* the line under the header */
+    --focus-ring: var(--accent);             /* around the word being guessed */
+    --focus-glow: rgba(91, 140, 255, 0.3);
+
+    /* THE BACKDROP: a wash of light at the top of the page, a fainter
+       one in the bottom corner, and a fine film grain over both so the
+       dark never looks flat. */
+    --glow-top: rgba(91, 140, 255, 0.22);
+    --glow-low: rgba(124, 91, 255, 0.12);
+    --atmo: radial-gradient(ellipse 120% 52% at 50% -6%, var(--glow-top), transparent 70%),
+            radial-gradient(ellipse 90% 46% at 106% 106%, var(--glow-low), transparent 70%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* DISPLAY TYPEFACE: Fredoka, a rounded face (open license, see
+     fonts/OFL.txt), served from this site. It is used for the game's
+     "voice": the logo, letter tiles, numbers, badges and buttons (the
+     list is at the end of this stylesheet). Sentences stay in the
+     system font. To change the typeface, swap the file and the name
+     here and in --display above. */
+  @font-face {
+    font-family: 'Fredoka';
+    src: url(fonts/fredoka.woff2) format('woff2');
+    font-weight: 300 700;
+    font-display: swap;
   }
 
   /* Fall palette: espresso browns, pumpkin, maple, moss, harvest gold.
@@ -122,7 +198,6 @@ var WORDFLOW_SEASON = (function () {
     --bg: #17110d;
     --surface: #221913;
     --surface-2: #2e231a;
-    --tile-empty: #352920;
     --tile-border: #4d3b2c;
     --tile-focus: #6e5440;
     --text: #f7eee3;
@@ -130,7 +205,6 @@ var WORDFLOW_SEASON = (function () {
     --accent: #f28c28;
     --accent-2: #c8402c;
     --green: #6f9a3c;
-    --green-dark: #587c2f;
     --red: #d9412f;
     --gold: #f2b544;
     --gold-2: #e8892b;
@@ -139,6 +213,34 @@ var WORDFLOW_SEASON = (function () {
     --start-glow: rgba(242, 140, 40, 0.35);
     --start-glow-2: rgba(200, 64, 44, 0.6);
     --overlay-dim: rgba(12, 8, 5, 0.75);
+    --slot-line: #4d3b2c;
+    --tile-top: #46372b;
+    --tile-bot: #33271e;
+    --tile-edge: #130d09;
+    --tile-line: #5f4a38;
+    --tile-ink: #f7eee3;
+    --tile-typed-line: #866851;
+    --given-top: #6a431e;
+    --given-bot: #482c12;
+    --given-edge: #1d1006;
+    --given-line: #f59a3c;
+    --given-ink: #fff0de;
+    --given-glow: rgba(242, 140, 40, 0.35);
+    --ok-top: #8dba50;
+    --ok-bot: #668f36;
+    --ok-edge: #3d5c1d;
+    --ok-glow: rgba(111, 154, 60, 0.45);
+    --gold-top: #f9d176;
+    --gold-bot: #e8922d;
+    --gold-edge: #96550f;
+    --gold-ink: #3b2203;
+    --bad-top: #ea614e;
+    --bad-bot: #c2331f;
+    --bad-edge: #6e1a0e;
+    --btn-edge: #7a2212;
+    --focus-glow: rgba(242, 140, 40, 0.28);
+    --glow-top: rgba(242, 140, 40, 0.18);
+    --glow-low: rgba(200, 64, 44, 0.12);
   }
 
   /* Christmas palette: a snowy winter night. Cold evergreen background,
@@ -148,7 +250,6 @@ var WORDFLOW_SEASON = (function () {
     --bg: #0a161b;
     --surface: #11232b;
     --surface-2: #1a323c;
-    --tile-empty: #223b46;
     --tile-border: #36586a;
     --tile-focus: #4f7c92;
     --text: #f3f8fa;
@@ -156,7 +257,6 @@ var WORDFLOW_SEASON = (function () {
     --accent: #f0434e;
     --accent-2: #be1c36;
     --green: #2aa55c;
-    --green-dark: #1c8347;
     --red: #ff4d5a;
     --gold: #ffd14d;
     --gold-2: #f5a53a;
@@ -166,26 +266,50 @@ var WORDFLOW_SEASON = (function () {
     --start-glow-2: rgba(190, 28, 54, 0.6);
     --overlay-dim: rgba(5, 11, 14, 0.75);
     --frost: #a9dcff;
-    /* Snow-white tiles with dark letters (see the --tile-* and
-       --given-* fallbacks in the Tiles section).
+    /* Snow-white tiles with dark letters: an empty one is snow in
+       shadow, a typed one stands up bright white.
        Red is the strike color, so the letters the game gives away (the
        anchor word, each free first letter) sit on ice blue instead of
        the red accent, and the ring around the row in play is frost
        blue. That keeps the board's language the same as the blue
        theme: blue is given, gold is a hint, green is solved, red is a
        strike. */
-    --tile-bg: #ffffff;
+    --slot-bg: #e3edf4;
+    --slot-line: #b6cedd;
+    --slot-shade: inset 0 2px 4px rgba(50, 95, 125, 0.4);
+    --tile-top: #ffffff;
+    --tile-bot: #e4eff7;
+    --tile-edge: #8fb4cc;
     --tile-line: #c6dbe8;
     --tile-ink: #10222b;
     --tile-typed-line: #5fa8dc;
-    --tile-shade: inset 0 -3px 0 rgba(150, 190, 215, 0.35);
-    --given-bg: #d6ecfb;
+    --tile-shine: rgba(255, 255, 255, 0.95);
+    --ink-shadow: none;
+    --given-top: #e6f4ff;
+    --given-bot: #c2e1f8;
+    --given-edge: #5f9dcc;
     --given-line: #7dbff0;
     --given-ink: #135fa8;
+    --given-glow: rgba(125, 191, 240, 0.4);
+    --ok-top: #37c06f;
+    --ok-bot: #229a52;
+    --ok-edge: #136836;
+    --ok-glow: rgba(42, 165, 92, 0.45);
+    --gold-top: #ffe283;
+    --gold-bot: #f7ab3a;
+    --gold-edge: #ad6c10;
+    --gold-ink: #3d2600;
+    --bad-top: #ff6f7a;
+    --bad-bot: #e63645;
+    --bad-edge: #8f1622;
+    --btn-edge: #7a0f22;
+    --rule: rgba(255, 255, 255, 0.35);   /* a frosted line under the header */
+    --focus-ring: var(--frost);
+    --focus-glow: rgba(169, 220, 255, 0.28);
+    /* Moonlight at the top instead of the red accent; the snow does the rest. */
+    --glow-top: rgba(130, 200, 255, 0.13);
+    --glow-low: rgba(42, 165, 92, 0.08);
   }
-  html[data-season="christmas"] .word-row.focused { box-shadow: 0 0 0 2px var(--frost); }
-  /* A frosted line under the header instead of the dark rule. */
-  html[data-season="christmas"] header { border-bottom-color: rgba(255, 255, 255, 0.35); }
 
   /* Snow settled on the logo. Two copies of the word are stacked on
      the real one: a white copy nudged upward (::before), then the
@@ -222,8 +346,8 @@ var WORDFLOW_SEASON = (function () {
      layer is a repeating pattern of dots one pattern-height taller
      than the screen, slid down by exactly one pattern-height on a
      loop, so the loop has no seam and only a transform is animated.
-     It sits behind the content and never catches taps. */
-  html[data-season="christmas"] body { background: transparent; }
+     It sits behind the content (and in front of the backdrop) and
+     never catches taps. */
   html[data-season="christmas"] body::before,
   html[data-season="christmas"] body::after,
   html[data-season="christmas"] #intro-overlay::before,
@@ -291,10 +415,23 @@ var WORDFLOW_SEASON = (function () {
 
   html, body {
     height: 100%;
-    background: var(--bg);
     color: var(--text);
     font-family: var(--font);
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { background: var(--bg); }
+
+  /* The backdrop (see --atmo and --grain in :root). It is a layer of
+     its own, pinned to the screen behind everything, so it stays put
+     while the board scrolls over it. */
+  html::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-image: var(--grain), var(--atmo);
   }
 
   body {
@@ -306,6 +443,18 @@ var WORDFLOW_SEASON = (function () {
     overflow-x: hidden;
   }
 
+  /* Drawn icons (the shapes are in the <svg> at the top of <body>).
+     Each takes the color and the size of the text it sits in. */
+  .ico {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+    vertical-align: -0.2em;
+  }
+  .ico.gold { color: var(--gold); }
+  .ico.flame { color: var(--gold-2); }
+  .ico.strike { color: var(--red); width: 0.95em; height: 0.95em; vertical-align: -0.12em; }
+
   /* ---------- Header ---------- */
   header {
     width: 100%;
@@ -314,19 +463,30 @@ var WORDFLOW_SEASON = (function () {
     align-items: center;
     justify-content: center;
     position: relative;
-    padding: 10px 0 4px;
-    border-bottom: 1px solid var(--surface-2);
+    padding: 8px 0 8px;
     margin-bottom: 6px;
+  }
+  /* The line under it fades out toward both ends */
+  header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--rule) 18%, var(--rule) 82%, transparent);
   }
 
   .logo {
-    font-size: clamp(1.5rem, 6vw, 2rem);
-    font-weight: 800;
-    letter-spacing: 1px;
+    font-size: clamp(1.6rem, 6.4vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.5px;
     background: linear-gradient(90deg, var(--accent), var(--accent-2));
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3)) drop-shadow(0 4px 14px var(--start-glow));
   }
 
   .puzzle-meta {
@@ -334,6 +494,53 @@ var WORDFLOW_SEASON = (function () {
     color: var(--text-dim);
     font-size: 0.8rem;
     margin-bottom: 10px;
+  }
+  .puzzle-meta a { color: var(--accent); }
+
+  button {
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+    border-radius: var(--radius);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s, box-shadow 0.12s ease;
+  }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* MAIN BUTTONS: the one that matters most on each screen (START,
+     Next Letter, Share, Save). A solid piece like the tiles: a glossy
+     face on a darker edge, and it sinks onto that edge when pressed.
+     --face, --edge and --glow recolor it (Next Letter is gold, Share
+     is green). */
+  #start-btn, #hint-btn, #share-btn, .name-form button {
+    --face: linear-gradient(135deg, var(--accent), var(--accent-2));
+    --edge: var(--btn-edge);
+    --glow: var(--start-glow);
+    --lift: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #fff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 58%), var(--face);
+    box-shadow: 0 var(--lift) 0 var(--edge), 0 calc(var(--lift) + 6px) 20px var(--glow),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  #start-btn:active, #share-btn:active, .name-form button:active {
+    transform: translateY(calc(var(--lift) - 1px));
+    box-shadow: 0 1px 0 var(--edge), 0 3px 10px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+
+  /* QUIET BUTTONS: everything else that is still a button: a dark
+     raised face with a light rim. */
+  #open-stats-win, #past-btn, #stats-btn, #stats-close, #past-close {
+    color: var(--text);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--hairline);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), inset 0 1px 0 var(--hairline);
   }
 
   /* ---------- RED STRIKE COUNTER ----------
@@ -350,15 +557,16 @@ var WORDFLOW_SEASON = (function () {
     min-width: 46px;
     padding: 0 9px;
     border-radius: 16px;
-    background: var(--red);
+    background: linear-gradient(180deg, var(--bad-top), var(--bad-bot));
     color: #fff;
-    font-weight: 800;
-    font-size: 0.85rem;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    font-weight: 600;
+    font-size: 0.95rem;
     display: none;             /* shown once docked to a row */
     align-items: center;
     justify-content: center;
     gap: 4px;
-    box-shadow: 0 4px 14px var(--strike-glow);
+    box-shadow: 0 2px 0 var(--bad-edge), 0 6px 14px var(--strike-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
     transition: transform 0.18s ease;
     pointer-events: none;      /* never blocks taps on the row */
   }
@@ -370,7 +578,8 @@ var WORDFLOW_SEASON = (function () {
   }
   /* Quick "pop" animation each time the counter increments */
   #hint-counter.pop { transform: scale(1.25); }
-  #hint-counter .bulb { font-size: 0.9rem; }
+  #timer .ico, #hint-counter .ico { width: 14px; height: 14px; vertical-align: 0; }
+  #hint-counter .ico { width: 11px; height: 11px; }
 
   /* ---------- COUNTDOWN TIMER ----------
      Counts down from 15. When it hits 0 a letter is force-revealed,
@@ -389,29 +598,33 @@ var WORDFLOW_SEASON = (function () {
     min-width: 54px;
     padding: 0 9px;
     border-radius: 16px;
-    background: var(--surface-2);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
     color: var(--text);
-    font-weight: 800;
-    font-size: 0.85rem;
+    font-weight: 600;
+    font-size: 0.95rem;
     display: none;             /* shown once docked to a row */
     align-items: center;
     justify-content: center;
     gap: 4px;
-    border: 1px solid var(--tile-border);
-    transition: background 0.3s ease, color 0.3s ease;
+    border: 1px solid var(--hairline);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), inset 0 1px 0 var(--hairline);
     pointer-events: none;      /* never blocks taps on the row */
   }
+  #timer .ico { color: var(--text-dim); }
   /* Last 5 seconds: turn red and pulse to warn the player */
   @keyframes timerPulse {
     0%, 100% { transform: scale(1); }
     50%      { transform: scale(1.12); }
   }
   #timer.low {
-    background: var(--red);
-    border-color: var(--red);
+    background: linear-gradient(180deg, var(--bad-top), var(--bad-bot));
+    border-color: transparent;
     color: #fff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: 0 2px 0 var(--bad-edge), 0 6px 14px var(--strike-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
     animation: timerPulse 1s ease infinite;
   }
+  #timer.low .ico { color: #fff; }
 
   /* ---------- Game board / chain ---------- */
   #board {
@@ -423,14 +636,36 @@ var WORDFLOW_SEASON = (function () {
     width: 100%;
     max-width: 480px;
   }
-
-  /* Small connector between rows hinting at the "chain" */
-  .chain-link {
-    color: var(--tile-border);
-    font-size: 0.7rem;
-    line-height: 1;
-    user-select: none;
+  /* Room to spare (a laptop, a tablet): the chain sits on a panel of
+     its own, wide enough for the badges beside the longest word. */
+  @media (min-width: 720px) and (min-height: 640px) {
+    #board {
+      max-width: 540px;
+      margin-top: 4px;
+      padding: 24px 0 26px;
+      border-radius: 26px;
+      border: 1px solid var(--hairline);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
   }
+
+  /* The link between two words of the chain. It is dull metal until
+     the words on both sides of it are solved, then it turns gold. */
+  .chain-link {
+    display: flex;
+    height: 11px;
+    color: var(--tile-border);
+    user-select: none;
+    transition: color 0.3s ease;
+  }
+  .chain-link .ico { width: 11px; height: 11px; }
+  .chain-link.on {
+    color: var(--gold);
+    filter: drop-shadow(0 0 4px var(--hint-glow));
+    animation: linkOn 0.4s ease;
+  }
+  @keyframes linkOn { 50% { transform: scale(1.7); } }
 
   .word-row {
     position: relative;   /* anchor for the docked timer, strike badge & hint button */
@@ -446,14 +681,15 @@ var WORDFLOW_SEASON = (function () {
   .word-row.hidden-word { cursor: pointer; }
 
   .word-row.focused {
-    background: var(--surface);
-    box-shadow: 0 0 0 2px var(--accent);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 0 0 2px var(--focus-ring), 0 0 22px var(--focus-glow), 0 10px 22px rgba(0, 0, 0, 0.35);
     /* Extra room below the tiles for the docked "Next Letter" button
        (see #hint-btn) so it doesn't overlap the next row. */
     padding-bottom: 64px;
   }
 
-  /* Shake animation for wrong guesses */
+  /* Shake animation for wrong guesses; the ring and the rejected
+     letters go red while it lasts */
   @keyframes shake {
     10%, 90% { transform: translateX(-2px); }
     20%, 80% { transform: translateX(4px); }
@@ -461,60 +697,81 @@ var WORDFLOW_SEASON = (function () {
     40%, 60% { transform: translateX(6px); }
   }
   .word-row.shake { animation: shake 0.5s ease; }
+  .word-row.focused.shake {
+    box-shadow: 0 0 0 2px var(--red), 0 0 22px var(--strike-glow), 0 10px 22px rgba(0, 0, 0, 0.35);
+  }
+  .word-row.shake .tile.typed { border-color: var(--red); }
 
-  /* ---------- Tiles ---------- */
+  /* ---------- Tiles ----------
+     An empty tile is a hollow in the board. A tile with a letter in
+     it is a solid keycap: a face lit from above, standing on a darker
+     edge (--depth tall), with a soft shadow under it. The colors come
+     from the theme's material list (see :root). */
   .tile {
+    --depth: 3px;
+    position: relative;
     width: var(--tile-size);
     height: var(--tile-size);
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: calc(var(--tile-size) * 0.5);
-    font-weight: 700;
+    font-size: calc(var(--tile-size) * 0.54);
+    font-weight: 600;
     text-transform: uppercase;
-    border-radius: 8px;
-    /* The --tile-* and --given-* names are optional per-theme
-       overrides (the Christmas theme sets them for white tiles);
-       every other theme falls through to the shared palette. */
-    background: var(--tile-bg, var(--tile-empty));
-    border: 2px solid var(--tile-line, var(--tile-border));
-    color: var(--tile-ink, var(--text));
-    box-shadow: var(--tile-shade, none);
-    /* Smooth transition used when letters are revealed */
-    transition: background 0.35s ease, border-color 0.35s ease,
-                color 0.35s ease, transform 0.35s ease;
+    border-radius: calc(var(--tile-size) * 0.2);
+    background: var(--slot-bg);
+    border: 1.5px solid var(--slot-line);
+    color: var(--tile-ink);
+    box-shadow: var(--slot-shade);
   }
+
+  /* Letters the player has typed but not yet submitted */
+  .tile.typed {
+    background: linear-gradient(180deg, var(--tile-top), var(--tile-bot));
+    border-color: var(--tile-typed-line);
+    text-shadow: var(--ink-shadow);
+    box-shadow: 0 var(--depth) 0 var(--tile-edge), 0 calc(var(--depth) + 4px) 10px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 var(--tile-shine);
+    animation: tileIn 0.12s ease;
+  }
+  @keyframes tileIn { from { transform: scale(0.84); } }
 
   /* Anchor word (top of the chain) — always revealed, styled distinctly.
      The free first letter every hidden word starts with shares this
      style: both are "given", not something the player earned or paid
      a strike for. */
   .tile.anchor, .tile.given {
-    background: var(--given-bg, var(--surface-2));
-    border-color: var(--given-line, var(--accent));
-    color: var(--given-ink, var(--accent));
+    background: linear-gradient(180deg, var(--given-top), var(--given-bot));
+    border-color: var(--given-line);
+    color: var(--given-ink);
+    text-shadow: var(--ink-shadow);
+    box-shadow: 0 var(--depth) 0 var(--given-edge), 0 calc(var(--depth) + 4px) 10px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 var(--tile-shine);
+  }
+  .tile.anchor {
+    box-shadow: 0 var(--depth) 0 var(--given-edge), 0 calc(var(--depth) + 5px) 14px rgba(0, 0, 0, 0.35),
+                0 0 18px var(--given-glow), inset 0 1px 0 var(--tile-shine);
   }
 
   /* A letter revealed by the hint button or the countdown timer (costs a strike) */
   .tile.hinted {
-    background: var(--gold);
-    border-color: var(--gold);
-    color: #1a1a1a;
-    box-shadow: none;
-  }
-
-  /* Letters the player has typed but not yet submitted */
-  .tile.typed {
-    border-color: var(--tile-typed-line, var(--tile-focus));
-    color: var(--tile-ink, var(--text));
+    background: linear-gradient(180deg, var(--gold-top), var(--gold-bot));
+    border-color: var(--gold-top);
+    color: var(--gold-ink);
+    box-shadow: 0 var(--depth) 0 var(--gold-edge), 0 calc(var(--depth) + 4px) 10px rgba(0, 0, 0, 0.3),
+                0 0 14px var(--hint-glow), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    animation: tileIn 0.25s ease;
   }
 
   /* Solved word — green flip-style reveal */
   .tile.solved {
-    background: var(--green);
-    border-color: var(--green);
+    background: linear-gradient(180deg, var(--ok-top), var(--ok-bot));
+    border-color: var(--ok-top);
     color: #fff;
-    box-shadow: none;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: 0 var(--depth) 0 var(--ok-edge), 0 calc(var(--depth) + 4px) 10px rgba(0, 0, 0, 0.3),
+                0 0 14px var(--ok-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   }
   @keyframes flipIn {
     0%   { transform: rotateX(90deg); }
@@ -531,17 +788,6 @@ var WORDFLOW_SEASON = (function () {
     margin-bottom: 4px;   /* breathing room above the board */
   }
 
-  button {
-    font-family: inherit;
-    border: none;
-    cursor: pointer;
-    border-radius: var(--radius);
-    font-weight: 700;
-    transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s;
-  }
-  button:active { transform: scale(0.96); }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-
   /* ---------- HINT BUTTON ----------
      Docked (via JS) inside the focused word row, absolutely positioned
      centered directly BELOW the tiles — the row's extra padding-bottom
@@ -551,25 +797,31 @@ var WORDFLOW_SEASON = (function () {
      view together with the row (see the scrollIntoView call in
      focusRow). */
   #hint-btn {
+    --face: linear-gradient(180deg, var(--gold-top), var(--gold-bot));
+    --edge: var(--gold-edge);
+    --glow: var(--hint-glow);
+    --lift: 3px;
     position: absolute;
     left: 50%;
-    bottom: 8px;
+    bottom: 10px;
     transform: translateX(-50%);
     display: none;             /* shown once docked to a row */
-    background: linear-gradient(135deg, var(--gold), var(--gold-2));
-    color: #1a1a1a;
-    font-size: 1.05rem;
-    padding: 14px 34px;
+    color: var(--gold-ink);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    font-size: 1.1rem;
+    padding: 12px 30px;
     white-space: nowrap;
-    box-shadow: 0 4px 16px var(--hint-glow);
   }
   /* Narrow phones: a slightly smaller pill so it doesn't crowd short rows. */
   @media (max-width: 430px) {
-    #hint-btn { font-size: 0.95rem; padding: 12px 26px; }
+    #hint-btn { font-size: 1rem; padding: 11px 24px; }
   }
-  /* Override the global button:active scale so the centering translateX
-     isn't clobbered by the press animation. */
-  #hint-btn:active { transform: translateX(-50%) scale(0.96); }
+  /* Its own pressed state: the global button:active scale would
+     clobber the centering translateX. */
+  #hint-btn:active {
+    transform: translateX(-50%) translateY(2px);
+    box-shadow: 0 1px 0 var(--edge), 0 3px 10px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
 
   /* ---------- Footer tagline ---------- */
   #tagline {
@@ -580,6 +832,7 @@ var WORDFLOW_SEASON = (function () {
     letter-spacing: 0.5px;
     text-align: center;
   }
+  #tagline-emoji .ico { color: var(--gold); }
 
   /* Hidden input: captures typing & summons the mobile keyboard.
      It is visually invisible but focusable.
@@ -606,18 +859,39 @@ var WORDFLOW_SEASON = (function () {
     bottom: 90px;
     left: 50%;
     transform: translateX(-50%) translateY(20px);
-    background: var(--surface-2);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--hairline);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--hairline);
     color: var(--text);
     padding: 10px 22px;
     border-radius: 24px;
     font-size: 0.9rem;
     font-weight: 600;
+    text-align: center;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s ease, transform 0.3s ease;
     z-index: 200;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* A red glow at the edges of the screen, flashed once each time a
+     strike lands (see flashStrike). Only its opacity is animated, and
+     it never catches a tap. */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 40%, transparent 52%, var(--strike-glow) 130%);
+    opacity: 0;
+  }
+  #vignette.hit { animation: vignetteHit 0.7s ease-out; }
+  @keyframes vignetteHit {
+    0%   { opacity: 0; }
+    15%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
 
   /* ---------- Intro screen ---------- */
   /* While the intro is up it must be the ONLY thing that scrolls. The
@@ -647,7 +921,7 @@ var WORDFLOW_SEASON = (function () {
        100dvh tracks the viewport that is actually on screen. */
     height: 100vh;
     height: 100dvh;
-    background: var(--bg);       /* fully opaque: covers the board */
+    background: var(--grain), var(--atmo), var(--bg);   /* fully opaque: covers the board, with the same backdrop */
     display: flex;
     justify-content: center;
     overflow-y: auto;
@@ -661,42 +935,121 @@ var WORDFLOW_SEASON = (function () {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     /* Deep bottom padding so the last thing the scroll can fail to
        reach is empty space, never the START button itself. */
-    padding: 24px 24px 56px;
+    padding: 8px 24px 58px;
     max-width: 440px;
     margin: auto;      /* centers when it fits, scrolls when it does not */
     text-align: center;
   }
-  #intro-card .instructions { font-size: 0.95rem; line-height: 1.55; }
+  /* The pieces of the card arrive one after another, top to bottom.
+     Opacity only: several of them have a movement of their own. */
+  #intro-card > * { animation: introIn 0.5s ease both; }
+  #intro-card > :nth-child(2) { animation-delay: 0.05s; }
+  #intro-card > :nth-child(n+3) { animation-delay: 0.1s; }
+  #intro-card > :nth-child(n+5) { animation-delay: 0.18s; }
+  #intro-card > :nth-child(n+7) { animation-delay: 0.26s; }
+  #intro-card > :nth-child(n+9) { animation-delay: 0.34s; }
+  @keyframes introIn { from { opacity: 0; } }
+
+  #intro-card .instructions { font-size: 0.95rem; line-height: 1.5; margin-bottom: 0; }
   /* Headline pops in full-brightness white, unlike the dim body text */
   #intro-card .instructions strong {
     color: var(--text);
-    font-size: 1.06em;
-    letter-spacing: 0.5px;
+    font-size: 1.1em;
+    font-weight: 600;
+    letter-spacing: 1.2px;
   }
 
-  .intro-icon { width: 64px; height: 64px; border-radius: 14px; }
-  /* The Christmas logo is a transparent cutout (taller than wide), not
-     a rounded square: same height on screen, natural width, no corners
-     to round. */
-  html[data-season="christmas"] .intro-icon { width: auto; border-radius: 0; }
+  /* THE MARK: the app icon, built live from the theme's colors so it
+     follows the season: the W tile, the gold link, and the top of the
+     next tile in the chain. It floats a little. */
+  .mark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  /* (introIn is the card's entrance, see #intro-card > * above) */
+  #intro-card > .mark, #intro-card > .intro-icon {
+    animation: introIn 0.5s ease both, iconFloat 5s ease-in-out infinite;
+  }
+  .mark span, .mark b {
+    width: 54px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%),
+                linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+  .mark span {
+    position: relative;
+    height: 54px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-family: var(--display);
+    font-size: 36px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: 0 5px 0 var(--btn-edge), 0 14px 24px rgba(0, 0, 0, 0.45), 0 0 30px var(--start-glow),
+                inset 0 1.5px 0 rgba(255, 255, 255, 0.5);
+  }
+  .mark .ico {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    margin: 3px 0 -3px;
+    color: var(--gold);
+    filter: drop-shadow(0 1px 0 var(--gold-edge));
+  }
+  .mark b {
+    height: 11px;
+    border-radius: 14px 14px 0 0;
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5);
+    -webkit-mask-image: linear-gradient(#000 25%, transparent);
+    mask-image: linear-gradient(#000 25%, transparent);
+  }
+  @keyframes iconFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
+  }
+  /* At Christmas a drawing takes the mark's place: the same tile
+     capped with snow, chained to a green one (a transparent cutout,
+     taller than wide, so its shadow has to follow the shapes, not the
+     box around them). */
+  .intro-icon { display: none; }
+  html[data-season="christmas"] .mark { display: none; }
+  html[data-season="christmas"] .intro-icon {
+    display: block;
+    height: 76px;
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+  }
+  #intro-card .logo { font-size: clamp(2.1rem, 9.4vw, 2.5rem); }
 
   .intro-meta {
     color: var(--text-dim);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     margin-top: -8px;
+    padding: 3px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--hairline);
+    background: var(--well);
   }
 
-  /* ----- Mini demo board (teaches the tile states visually) ----- */
+  /* ----- Mini demo board (teaches the tile states visually), set out
+     on a small stage ----- */
   .demo-chain {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
+    padding: 9px 20px 11px;
+    border-radius: 18px;
+    background: var(--well);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 1px 0 var(--hairline);
   }
-  .demo-link { color: var(--tile-border); font-size: 0.6rem; line-height: 1; }
+  .demo-link { display: flex; height: 10px; color: var(--gold); }
+  .demo-link .ico { width: 10px; height: 10px; }
+  .demo-link.off { color: var(--tile-border); }
   .demo-row {
     display: flex;
     gap: 4px;
@@ -708,17 +1061,35 @@ var WORDFLOW_SEASON = (function () {
   .demo-tile {
     width: 30px;
     height: 30px;
-    border-radius: 6px;
+    border-radius: 7px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
-    font-size: 0.9rem;
+    font-weight: 600;
+    font-size: 1rem;
+    border: 1.5px solid var(--slot-line);
   }
-  .demo-tile.g { background: var(--green); color: #fff; }
-  .demo-tile.h { background: var(--gold); color: #1a1a1a; }
-  .demo-tile.b { background: var(--given-bg, var(--surface-2)); border: 2px solid var(--given-line, var(--accent)); color: var(--given-ink, var(--accent)); }
-  .demo-tile.e { background: var(--tile-bg, var(--tile-empty)); border: 2px solid var(--tile-line, var(--tile-border)); }
+  .demo-tile.g {
+    background: linear-gradient(180deg, var(--ok-top), var(--ok-bot));
+    border-color: var(--ok-top);
+    color: #fff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: 0 2px 0 var(--ok-edge), 0 0 10px var(--ok-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .demo-tile.h {
+    background: linear-gradient(180deg, var(--gold-top), var(--gold-bot));
+    border-color: var(--gold-top);
+    color: var(--gold-ink);
+    box-shadow: 0 2px 0 var(--gold-edge), 0 0 10px var(--hint-glow), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+  .demo-tile.b {
+    background: linear-gradient(180deg, var(--given-top), var(--given-bot));
+    border-color: var(--given-line);
+    color: var(--given-ink);
+    text-shadow: var(--ink-shadow);
+    box-shadow: 0 2px 0 var(--given-edge), inset 0 1px 0 var(--tile-shine);
+  }
+  .demo-tile.e { background: var(--slot-bg); box-shadow: var(--slot-shade); }
 
   .avg-strikes {
     color: var(--gold);
@@ -728,25 +1099,54 @@ var WORDFLOW_SEASON = (function () {
     min-height: 1.2em;   /* reserves the line so START doesn't jump */
   }
 
-  /* Soft breathing glow makes START feel pressable */
+  /* Soft breathing glow makes START feel pressable, and a band of
+     light crosses its face now and then. */
   @keyframes startPulse {
-    0%, 100% { box-shadow: 0 4px 16px var(--start-glow);   transform: scale(1); }
-    50%      { box-shadow: 0 6px 30px var(--start-glow-2); transform: scale(1.04); }
+    0%, 100% {
+      box-shadow: 0 5px 0 var(--btn-edge), 0 10px 18px var(--start-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transform: scale(1);
+    }
+    50% {
+      box-shadow: 0 5px 0 var(--btn-edge), 0 12px 34px var(--start-glow-2), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transform: scale(1.04);
+    }
   }
   #start-btn {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    color: #fff;
-    font-size: 1.15rem;
-    padding: 14px 52px;
-    animation: startPulse 2.4s ease-in-out infinite;
+    --lift: 5px;
+    position: relative;
+    overflow: hidden;
+    font-size: 1.3rem;
+    letter-spacing: 1.5px;
+    padding: 13px 54px;
+    border-radius: 18px;
+    animation: introIn 0.5s ease both, startPulse 2.4s ease-in-out infinite;
   }
+  #start-btn::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    transform: translateX(-130%);
+    animation: sheen 3.6s ease-in-out 1s infinite;
+    pointer-events: none;
+  }
+  /* Shared by START, Share and the win emblem: a band of light crossing */
+  @keyframes sheen {
+    0%        { transform: translateX(-130%); }
+    35%, 100% { transform: translateX(330%); }
+  }
+  #start-btn:active { animation: none; }
 
   /* ---------- Victory Modal ---------- */
   #modal-overlay {
     position: fixed;
     inset: 0;
     background: var(--overlay-dim);
-    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -757,72 +1157,206 @@ var WORDFLOW_SEASON = (function () {
   }
   #modal-overlay.visible { opacity: 1; pointer-events: auto; }
 
+  /* PANELS (this modal, the stats card, the past-puzzles card): lit
+     along the top edge, a shade lighter at the top than the bottom. */
+  #victory-modal, #stats-card, #past-card {
+    position: relative;
+    background: linear-gradient(180deg, var(--surface-2), var(--surface) 240px);
+    border: 1px solid var(--hairline);
+    border-radius: 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
   #victory-modal {
-    background: var(--surface);
-    border: 1px solid var(--surface-2);
-    border-radius: 20px;
-    padding: 32px 28px;
+    padding: 22px 24px 20px;
     width: min(92vw, 380px);
+    max-height: 92dvh;
     text-align: center;
     transform: translateY(30px) scale(0.95);
     transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   }
   #modal-overlay.visible #victory-modal {
     transform: translateY(0) scale(1);
   }
 
   #victory-modal h2 {
-    font-size: 1.8rem;
-    margin-bottom: 6px;
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
     background: linear-gradient(90deg, var(--green), var(--accent));
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
   }
 
   #victory-modal p { color: var(--text-dim); margin-bottom: 8px; }
 
-  .final-hints {
-    font-size: 2.6rem;
-    font-weight: 800;
-    color: var(--red);
-    margin: 10px 0 4px;
+  /* MEDALS: a struck coin with a bright rim, a darker field with an
+     emblem on it, standing on an edge like the tiles. Everything is
+     sized in em. The t-* class gives the metal: green for the
+     "chain complete" emblem on the win screen; gold, silver and
+     bronze color the first three places of the top 10. */
+  .t-done   { --m-hi: #effff5; --m-mid: var(--ok-top); --m-lo: var(--ok-bot); --m-edge: var(--ok-edge); --m-glow: var(--ok-glow); }
+  .t-bronze { --m-hi: #ffd9b8; --m-mid: #dc8f55; --m-lo: #a85e2a; --m-edge: #6b3813; --m-glow: rgba(220, 143, 85, 0.45); }
+  .t-silver { --m-hi: #ffffff; --m-mid: #c7d0dd; --m-lo: #8a95a8; --m-edge: #566073; --m-glow: rgba(199, 208, 221, 0.4); }
+  .t-gold   { --m-hi: #fff4b8; --m-mid: #ffc93f; --m-lo: #d68f0e; --m-edge: #97600a; --m-glow: rgba(255, 201, 63, 0.5); }
+  .medal {
+    position: relative;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1em;
+    height: 1em;
+    font-size: 64px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle at 34% 26%, var(--m-hi), var(--m-mid) 55%, var(--m-lo));
+    box-shadow: 0 0.065em 0 var(--m-edge), 0 0.16em 0.4em var(--m-glow);
   }
-  .win-stats { display: flex; justify-content: center; gap: 44px; }
-  .final-streak { color: var(--gold); }
-  .final-hints-label {
+  .medal::before {
+    content: "";
+    position: absolute;
+    inset: 0.09em;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, var(--m-mid), var(--m-lo) 85%);
+    box-shadow: inset 0 0.03em 0.05em rgba(0, 0, 0, 0.35), 0 0.012em 0 rgba(255, 255, 255, 0.6);
+  }
+  .medal .ico {
+    position: relative;
+    width: 0.5em;
+    height: 0.5em;
+    color: var(--m-hi);
+    filter: drop-shadow(0 0.02em 0 var(--m-edge));
+  }
+  .medal::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+    transform: translateX(-130%);
+    animation: sheen 3.6s ease-in-out 1.6s infinite;
+  }
+
+  /* The emblem on the win screen, with slow rays turning behind it */
+  .emblem {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 10px 0 14px;
+  }
+  .emblem::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 32px;   /* the middle of the 64px medal */
+    width: 300px;
+    height: 300px;
+    margin: -150px 0 0 -150px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--m-glow) 0 9deg, transparent 9deg 22.5deg);
+    -webkit-mask-image: radial-gradient(circle, #000 14%, transparent 66%);
+    mask-image: radial-gradient(circle, #000 14%, transparent 66%);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  /* The emblem stamps in once the modal is up, then the rays fade in */
+  #modal-overlay.visible .emblem::before { animation: raysTurn 40s linear infinite, raysIn 0.8s ease 0.5s both; }
+  #modal-overlay.visible .emblem .medal { animation: stampIn 0.45s ease 0.3s both; }
+  @keyframes raysTurn { to { transform: rotate(360deg); } }
+  @keyframes raysIn { from { opacity: 0; } }
+  @keyframes stampIn {
+    0%   { opacity: 0; transform: scale(1.7) rotate(-14deg); }
+    60%  { opacity: 1; transform: scale(0.93); }
+    100% { transform: none; }
+  }
+
+  /* Strikes and streak, each in its own well */
+  .win-stats { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .win-stat {
+    flex: 0 1 152px;
+    padding: 10px 6px 10px;
+    border-radius: 16px;
+    background: var(--well);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 1px 0 var(--hairline);
+  }
+  .win-stat[hidden] { display: none; }
+  .final-num {
+    font-size: 2.8rem;
+    line-height: 1.05;
+    font-weight: 700;
+    margin-bottom: 2px;
+    color: var(--red);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 22px var(--strike-glow);
+  }
+  /* The streak is gold, like something won */
+  .final-streak {
+    color: var(--gold);
+    text-shadow: none;
+    background: linear-gradient(180deg, var(--gold-top), var(--gold-bot));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+  }
+  .final-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     color: var(--text-dim);
-    font-size: 0.8rem;
+    font-size: 0.7rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 2px;
-    margin-bottom: 10px;
+    letter-spacing: 1.4px;
+    white-space: nowrap;
   }
   /* One-line comparison against today's global average. Green when
-     the player came in under it. Empty when the stats fetch failed,
-     in which case its margin collapses to keep the original 18px
-     gap above the share button. */
+     the player came in under it. Empty when the stats fetch failed. */
   .vs-average {
     color: var(--text-dim);
     font-size: 0.9rem;
     font-weight: 600;
-    margin-bottom: 18px;
+    margin-bottom: 10px;
   }
   .vs-average.better { color: var(--green); }
-  .vs-average:empty { margin-bottom: 8px; }
+  .vs-average:empty { display: none; }
 
   #share-btn {
-    background: var(--green);
-    color: #fff;
-    font-size: 1.05rem;
+    --face: linear-gradient(180deg, var(--ok-top), var(--ok-bot));
+    --edge: var(--ok-edge);
+    --glow: var(--ok-glow);
+    position: relative;
+    overflow: hidden;
+    font-size: 1.1rem;
     padding: 14px 36px;
     width: 100%;
+    margin: 6px 0 4px;
+  }
+  #share-btn::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transform: translateX(-130%);
+    animation: sheen 4.2s ease-in-out 2.2s infinite;
+    pointer-events: none;
   }
 
   #close-modal {
     background: transparent;
     color: var(--text-dim);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     margin-top: 12px;
     padding: 8px;
   }
@@ -844,23 +1378,24 @@ var WORDFLOW_SEASON = (function () {
     margin-top: 12px;
     border: 1px solid var(--accent);
     border-radius: var(--radius);
-    background: var(--surface-2);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 18px var(--start-glow), inset 0 1px 0 var(--hairline);
   }
   .sister-card[hidden] { display: none; }
   .sister-card a {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 38px 12px 14px;
+    padding: 12px 38px 13px 14px;
     text-align: left;
     text-decoration: none;
     color: var(--text-dim);
     font-size: 0.85rem;
     line-height: 1.4;
   }
-  .sister-card b { display: block; color: var(--text); font-size: 0.95rem; }
+  .sister-card b { display: block; color: var(--text); font-family: var(--display); font-size: 1rem; font-weight: 600; }
   .sister-card em { font-style: normal; font-weight: 700; color: var(--accent); white-space: nowrap; }
-  /* WordSpan's mark, drawn small: two letter tiles with dots between */
+  /* WordSpan's mark, drawn small: two letter tiles with gold dots between */
   .sister-mark { flex: none; display: flex; align-items: center; gap: 3px; }
   .sister-mark span {
     width: 26px;
@@ -869,15 +1404,27 @@ var WORDFLOW_SEASON = (function () {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%),
+                linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 2px 0 var(--btn-edge), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     color: #fff;
-    font-size: 0.85rem;
-    font-weight: 800;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 700;
   }
-  .sister-mark i { font-style: normal; color: var(--gold); font-size: 0.55rem; letter-spacing: 1px; }
+  .sister-mark i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 1px 0 var(--gold-edge);
+  }
   /* WordSpan's Christmas mark is a red W and a green N */
   html[data-season="christmas"] .sister-mark span:last-child {
-    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%),
+                linear-gradient(180deg, var(--ok-top), var(--ok-bot));
+    box-shadow: 0 2px 0 var(--ok-edge), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   }
   #sister-dismiss {
     position: absolute;
@@ -902,34 +1449,45 @@ var WORDFLOW_SEASON = (function () {
   }
   .win-line:empty { display: none; }
   .win-line.gold { color: var(--gold); }
-  #victory-modal { max-height: 92dvh; overflow-y: auto; }
 
   .rank-box:empty { display: none; }
   .rank-box {
-    background: var(--surface-2);
-    border-radius: var(--radius);
+    background: var(--well);
+    border-radius: 16px;
     padding: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+    text-align: center;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 1px 0 var(--hairline);
   }
-  .rank-title { color: var(--gold); font-weight: 800; margin-bottom: 8px; }
-  .name-form { display: flex; gap: 8px; }
+  .rank-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: var(--gold);
+    font-size: 1.02rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .name-form { display: flex; gap: 8px; padding-bottom: 3px; }
   .name-form input {
     flex: 1;
     min-width: 0;
     font: inherit;
     font-size: 1rem;      /* 16px+ keeps iOS from zooming on focus */
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 2px solid var(--tile-border);
     background: var(--bg);
     color: var(--text);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
   }
   .name-form input:focus { outline: none; border-color: var(--accent); }
   .name-form button {
-    background: var(--accent);
-    color: #fff;
+    --lift: 3px;
     padding: 10px 16px;
-    font-size: 0.95rem;
+    font-size: 1rem;
+    border-radius: 12px;
   }
   /* Unnamed top-10 finisher: the box glows gold and a shine sweeps
      across the input so the name form isn't missed. It all settles
@@ -946,7 +1504,13 @@ var WORDFLOW_SEASON = (function () {
     background-repeat: no-repeat;
     animation: claimShine 2.6s ease-in-out infinite;
   }
-  .rank-box.claim .name-form button { background: var(--gold); color: #1a1d27; }
+  .rank-box.claim .name-form button {
+    --face: linear-gradient(180deg, var(--gold-top), var(--gold-bot));
+    --edge: var(--gold-edge);
+    --glow: var(--hint-glow);
+    color: var(--gold-ink);
+    text-shadow: none;
+  }
   .rank-box.claim:focus-within,
   .rank-box.claim:focus-within input { animation: none; }
   @keyframes claimGlow {
@@ -957,24 +1521,23 @@ var WORDFLOW_SEASON = (function () {
     0%       { background-position: 120% 0; }
     60%,100% { background-position: -20% 0; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .rank-box.claim, .rank-box.claim input { animation: none; }
-  }
   .name-error { color: var(--red); font-size: 0.8rem; margin-top: 6px; }
   .name-error:empty { display: none; }
   .name-saved { color: var(--text); font-size: 0.9rem; }
   .link-btn {
     background: transparent;
     color: var(--accent);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     padding: 2px 4px;
     text-decoration: underline;
   }
 
   #open-stats-win, #past-btn {
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1rem;
     padding: 12px 24px;
     width: 100%;
     margin-top: 10px;
@@ -983,21 +1546,28 @@ var WORDFLOW_SEASON = (function () {
   /* Header + intro entry points to the stats screen */
   #stats-btn {
     position: absolute;
-    right: 6px;
+    right: 2px;
     top: 50%;
     transform: translateY(-50%);
-    background: transparent;
-    font-size: 1.35rem;
-    padding: 6px 8px;
-    line-height: 1;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--text-dim);
+    font-size: 1.1rem;
+    padding: 0;
   }
   #stats-btn:active { transform: translateY(-50%) scale(0.92); }
   #intro-stats-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     background: transparent;
     color: var(--text-dim);
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     padding: 8px 12px;
-    margin-top: -4px;
+    margin-top: 2px;
   }
 
   /* ---------- Stats & Top 10 screen (and the past puzzles list) ---------- */
@@ -1005,7 +1575,8 @@ var WORDFLOW_SEASON = (function () {
     position: fixed;
     inset: 0;
     background: var(--overlay-dim);
-    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1015,52 +1586,81 @@ var WORDFLOW_SEASON = (function () {
     transition: opacity 0.3s ease;
   }
   #stats-overlay.visible, #past-overlay.visible { opacity: 1; pointer-events: auto; }
+  @media (max-width: 350px) { .tab { font-size: 0.85rem; gap: 4px; padding: 7px 2px; } }
   #stats-card, #past-card {
-    position: relative;
-    background: var(--surface);
-    border: 1px solid var(--surface-2);
-    border-radius: 20px;
     padding: 20px 18px 18px;
     width: min(calc(100vw - 32px), 400px);
     max-height: 90dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    transform: translateY(16px) scale(0.97);
+    transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
   }
+  #stats-overlay.visible #stats-card, #past-overlay.visible #past-card { transform: none; }
   #stats-close, #past-close {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    background: transparent;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
     color: var(--text-dim);
-    font-size: 1.3rem;
-    padding: 4px 8px;
+    font-size: 1rem;
+    padding: 0;
   }
-  .tabs { display: flex; gap: 6px; margin: 0 36px 16px 0; }
+  /* The two tabs: one switch in a groove, the chosen side raised */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin: 0 44px 16px 0;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--well);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4), 0 1px 0 var(--hairline);
+  }
   .tab {
     flex: 1;
-    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: transparent;
     color: var(--text-dim);
-    padding: 9px 6px;
-    font-size: 0.9rem;
+    padding: 7px 6px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    white-space: nowrap;
   }
-  .tab.active { background: var(--accent); color: #fff; }
-  .tab-panel[hidden] { display: none; }
+  .tab.active {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%),
+                linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: 0 2px 0 var(--btn-edge), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .tab[hidden], .tab-panel[hidden] { display: none; }
 
   .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
     text-align: center;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
-  .stat-num { font-size: 1.6rem; font-weight: 800; color: var(--text); line-height: 1.1; }
+  .stat-grid > div {
+    padding: 10px 2px 8px;
+    border-radius: 12px;
+    background: var(--well);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35), 0 1px 0 var(--hairline);
+  }
+  .stat-num { font-size: 1.7rem; font-weight: 600; color: var(--text); line-height: 1.1; }
   .stat-label {
-    font-size: 0.66rem;
+    font-size: 0.62rem;
+    font-weight: 700;
     color: var(--text-dim);
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    margin-top: 2px;
+    margin-top: 3px;
   }
   .stat-note { color: var(--text-dim); font-size: 0.85rem; text-align: center; margin: 4px 0; }
   .stat-note b { color: var(--text); }
@@ -1076,34 +1676,38 @@ var WORDFLOW_SEASON = (function () {
   .empty-note { color: var(--text-dim); font-size: 0.9rem; text-align: center; padding: 18px 8px; }
 
   /* Past puzzles list: one row per day, newest first */
-  .past-title { font-size: 1.2rem; margin: 2px 36px 4px 0; color: var(--text); }
-  .past-sub { color: var(--text-dim); font-size: 0.8rem; margin-bottom: 14px; }
+  .past-title { font-size: 1.3rem; font-weight: 600; margin: 2px 44px 4px 0; color: var(--text); }
+  .past-sub { color: var(--text-dim); font-size: 0.8rem; margin: 0 44px 14px 0; }
   .past-row {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 11px 12px;
     margin-bottom: 6px;
-    border-radius: 10px;
-    border: 2px solid transparent;
-    background: var(--surface-2);
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
     color: var(--text);
     text-decoration: none;
     font-size: 0.95rem;
   }
   .past-row:active { transform: scale(0.98); }
   .past-row.current { border-color: var(--accent); }
-  .past-num { font-weight: 800; min-width: 3.2em; }
+  .past-num { font-weight: 600; min-width: 3.2em; }
   .past-date { flex: 1; color: var(--text-dim); }
-  .past-res { font-weight: 700; color: var(--green); white-space: nowrap; }
+  .past-res { display: flex; align-items: center; gap: 4px; font-weight: 700; color: var(--green); white-space: nowrap; }
   .past-res.todo { color: var(--text-dim); font-weight: 600; }
-  .puzzle-meta a { color: var(--accent); }
+  .past-res .ico { width: 1em; height: 1em; }
+  .past-res .ico.strike { width: 0.8em; height: 0.8em; }
   #footer-past-btn {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 7px;
     margin: 0 auto 8px;
     background: transparent;
     color: var(--accent);
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     padding: 8px 14px;
   }
   #footer-past-btn[hidden] { display: none; }
@@ -1132,12 +1736,17 @@ var WORDFLOW_SEASON = (function () {
   .dist-bar {
     width: 100%;
     max-width: 26px;
-    background: var(--tile-border);
-    border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, var(--tile-focus), var(--tile-border));
+    border-radius: 5px 5px 0 0;
+    box-shadow: inset 0 1px 0 var(--hairline);
   }
-  .dist-col.today .dist-bar { background: var(--accent); }
+  .dist-col.today .dist-bar {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 40%),
+                linear-gradient(180deg, var(--accent), var(--accent-2));
+    box-shadow: 0 0 14px var(--start-glow);
+  }
   .dist-col.today .dist-count { color: var(--text); font-weight: 700; }
-  .dist-labels { display: flex; gap: 2px; border-top: 1px solid var(--tile-border); padding-top: 3px; }
+  .dist-labels { display: flex; gap: 2px; border-top: 1px solid var(--tile-border); padding-top: 5px; }
   .dist-labels span { flex: 1; text-align: center; font-size: 0.7rem; color: var(--text-dim); }
 
   /* Recent-form line chart */
@@ -1158,6 +1767,7 @@ var WORDFLOW_SEASON = (function () {
     top: -6px;
     transform: translate(-50%, -100%);
     background: var(--surface-2);
+    border: 1px solid var(--hairline);
     color: var(--text);
     font-size: 0.75rem;
     padding: 5px 8px;
@@ -1168,17 +1778,33 @@ var WORDFLOW_SEASON = (function () {
   }
   .trend-tip[hidden] { display: none; }
 
-  /* Today's top 10 */
+  /* Today's top 10. The first three places wear gold, silver and bronze. */
   .board { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-  .board td { padding: 8px 4px; border-bottom: 1px solid var(--surface-2); }
-  .board td.rk { width: 2.2em; color: var(--text-dim); font-weight: 700; text-align: center; }
+  .board td { padding: 7px 4px; border-bottom: 1px solid var(--hairline); }
+  .board td.rk { width: 2.6em; text-align: center; }
+  .board td.rk b {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75em;
+    height: 1.75em;
+    border-radius: 50%;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .board td.rk b[class] {
+    background: linear-gradient(180deg, var(--m-hi), var(--m-mid) 60%, var(--m-lo));
+    box-shadow: 0 2px 0 var(--m-edge);
+    color: var(--m-edge);
+  }
   .board td.nm { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
   .board td.nm.anon { color: var(--text-dim); font-weight: 400; font-style: italic; }
-  .board td.sc { text-align: right; white-space: nowrap; color: var(--red); font-weight: 700; }
+  .board td.sc { text-align: right; white-space: nowrap; color: var(--red); font-weight: 600; font-size: 1.05rem; }
+  .board td.sc .ico { width: 0.7em; height: 0.7em; vertical-align: 0; margin-left: 2px; }
   .board td.tm { text-align: right; white-space: nowrap; color: var(--text-dim); width: 4.2em; }
-  .board tr.me td { background: var(--surface-2); }
-  .board tr.me td:first-child { border-radius: 8px 0 0 8px; }
-  .board tr.me td:last-child { border-radius: 0 8px 8px 0; }
+  .board tr.me td { background: var(--well); }
+  .board tr.me td:first-child { border-radius: 10px 0 0 10px; box-shadow: inset 3px 0 0 var(--given-line); }
+  .board tr.me td:last-child { border-radius: 0 10px 10px 0; }
   .board-foot { color: var(--text-dim); font-size: 0.8rem; text-align: center; margin-top: 12px; }
   .board-me { text-align: center; color: var(--text); font-weight: 600; margin-top: 12px; }
 
@@ -1224,31 +1850,78 @@ var WORDFLOW_SEASON = (function () {
     background: #fff;
     box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
   }
+
+  /* ---------- Effects layer ----------
+     One canvas over the whole screen for everything that flies: the
+     sparks off a solved word, a revealed letter and the strike
+     counter, and the confetti on the win screen. Drawn by the script
+     (see EFFECTS); it never catches taps. */
+  #fx {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 160;
+    pointer-events: none;
+  }
+
+  /* Everything set in the display typeface */
+  .logo, .tile, .demo-tile, #timer, #hint-counter, #victory-modal h2,
+  .final-num, .stat-num, .rank-title, .past-title, .past-num, .board td.rk,
+  .board td.sc, .instructions strong, button { font-family: var(--display); }
+
   @media (prefers-reduced-motion: reduce) {
-    .leaf { display: none; }
+    .leaf, #fx, #vignette { display: none; }
+    .rank-box.claim, .rank-box.claim input, .tile.typed, .tile.hinted, .chain-link.on,
+    #intro-card > *, #intro-card > .mark, #intro-card > .intro-icon,
+    #start-btn::after, #share-btn::after, .medal::after,
+    #modal-overlay.visible .emblem::before, #modal-overlay.visible .emblem .medal { animation: none; }
   }
 </style>
 </head>
 <body>
 
+  <!-- ICONS: every drawn icon in the game, defined once here and placed
+       with <svg class="ico"><use href="#i-name"/></svg> (in the script:
+       icon("name")). Each takes the color of the text around it. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.5l-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8z"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="13.6" r="7.2"/><path d="M12 9.8v3.9M9.5 2.9h5"/></g></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3.5" y="12" width="4.6" height="8.5" rx="1.6"/><rect x="9.7" y="4" width="4.6" height="16.5" rx="1.6"/><rect x="15.9" y="8.5" width="4.6" height="12" rx="1.6"/></g></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3.5h10v6a5 5 0 01-10 0zM11 14h2v3.5h-2z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 5.5H4.6c0 2.6 1.2 4.2 3 4.6M17 5.5h2.4c0 2.6-1.2 4.2-3 4.6"/><rect x="7.5" y="17.2" width="9" height="3.2" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12.6 2.6c.4 3.3 5 5.2 5 10.4a5.6 5.6 0 01-11.2 0c0-2.2 1-3.8 2.2-5 .2 1.5.9 2.5 1.9 3-.4-3.2.3-6.2 2.1-8.4z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5V3.8M8.2 7.4L12 3.6l3.8 3.8"/><path d="M6.5 11.5v7.2a1.8 1.8 0 001.8 1.8h7.4a1.8 1.8 0 001.8-1.8v-7.2"/></g></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 12a7.8 7.8 0 102.4-5.6L4 9"/><path d="M4 4.6V9h4.4M12 8v4.3l2.8 1.7"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5c.8 5.5 4 8.7 9.5 9.5-5.5.8-8.7 4-9.5 9.5-.8-5.5-4-8.7-9.5-9.5 5.5-.8 8.7-4 9.5-9.5z"/></symbol>
+    <!-- a strike: a heavier cross than "close" -->
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M4.8 12.8l4.7 4.7L19.2 7.3"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.4a6.7 6.7 0 00-4.1 12c.7.6 1.1 1.3 1.1 2.1v.3h6v-.3c0-.8.4-1.5 1.1-2.1A6.7 6.7 0 0012 2.4z"/><rect x="9" y="18" width="6" height="1.9" rx=".95" fill="currentColor"/><rect x="10.1" y="20.6" width="3.8" height="1.6" rx=".8" fill="currentColor"/></symbol>
+    <!-- two links of a chain, one hanging from the other -->
+    <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="8" y="1.8" width="8" height="11.4" rx="4"/><rect x="8" y="10.8" width="8" height="11.4" rx="4"/></g></symbol>
+  </svg>
+
   <!-- RED STRIKE COUNTER — docked by JS beside the focused word row,
        to its right (the timer badge docks to its left) -->
   <div id="hint-counter" aria-live="polite">
-    <span class="bulb">✖</span><span id="hint-count-num">0</span>
+    <svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span id="hint-count-num">0</span>
   </div>
 
   <!-- COUNTDOWN TIMER — docked by JS beside the focused word row -->
   <div id="timer" aria-live="polite">
-    <span>⏱</span><span id="timer-num">15</span>
+    <svg class="ico" aria-hidden="true"><use href="#i-timer"/></svg><span id="timer-num">15</span>
   </div>
 
   <!-- HINT BUTTON — docked by JS directly below the focused word row,
        so it stays right next to the word being guessed. -->
-  <button id="hint-btn">💡 Next Letter</button>
+  <button id="hint-btn"><svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>Next Letter</button>
 
   <header>
     <h1 class="logo" data-text="WordFlow">WordFlow</h1>
-    <button id="stats-btn" aria-label="Your stats and today's top 10">📊</button>
+    <button id="stats-btn" aria-label="Your stats and today's top 10"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></button>
   </header>
 
   <div class="puzzle-meta" id="puzzle-meta"><!-- "Puzzle #N — date" injected by JS --></div>
@@ -1258,10 +1931,10 @@ var WORDFLOW_SEASON = (function () {
 
   <footer id="tagline">
     <!-- Unhidden by JS once today's puzzle is solved (see §2b) -->
-    <button id="footer-past-btn" hidden>⏪ Play past puzzles</button>
+    <button id="footer-past-btn" hidden><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>Play past puzzles</button>
     <!-- Sister game: only once the puzzle on screen is solved -->
     <a id="footer-sister" href="https://dailywordspan.com/?from=wordflow" hidden>Done for today? Try <b>WordSpan</b> ›</a>
-    A new puzzle every day <span id="tagline-emoji">✨</span>
+    A new puzzle every day <span id="tagline-emoji"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg></span>
   </footer>
 
   <!-- Invisible input: gives us keyboard events on mobile & desktop alike -->
@@ -1271,12 +1944,19 @@ var WORDFLOW_SEASON = (function () {
   <!-- Transient toast messages -->
   <div id="toast"></div>
 
+  <!-- Full-screen layers that never catch a tap: the red glow at the
+       edges when a strike lands, and the canvas that sparks and
+       confetti are drawn on (see EFFECTS in the script). -->
+  <div id="vignette" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
   <!-- INTRO SCREEN — shown before play begins so the instructions
        can be read calmly; the 15-second timer only starts once the
        player presses Start. -->
   <div id="intro-overlay">
     <div id="intro-card">
-      <img src="apple-touch-icon.png" alt="" class="intro-icon">
+      <div class="mark" aria-hidden="true"><span>W</span><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><b></b></div>
+      <img alt="" class="intro-icon"><!-- Christmas only: its picture is set by JS -->
       <h1 class="logo" data-text="WordFlow">WordFlow</h1>
       <div class="intro-meta" id="intro-meta"><!-- "Puzzle #N · date" via JS --></div>
       <p class="instructions">
@@ -1290,11 +1970,11 @@ var WORDFLOW_SEASON = (function () {
         <div class="demo-row">
           <span class="demo-tile g">G</span><span class="demo-tile g">A</span><span class="demo-tile g">M</span><span class="demo-tile g">E</span>
         </div>
-        <div class="demo-link">⛓</div>
+        <div class="demo-link"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg></div>
         <div class="demo-row">
           <span class="demo-tile g">S</span><span class="demo-tile g">H</span><span class="demo-tile g">O</span><span class="demo-tile g">W</span>
         </div>
-        <div class="demo-link">⛓</div>
+        <div class="demo-link off"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg></div>
         <div class="demo-row">
           <span class="demo-tile b">H</span><span class="demo-tile h">O</span><span class="demo-tile h">R</span><span class="demo-tile e"></span><span class="demo-tile e"></span>
         </div>
@@ -1309,27 +1989,29 @@ var WORDFLOW_SEASON = (function () {
       <!-- Global average strikes for today, filled in async from the
            stats database; stays empty (and invisible) if unreachable -->
       <div id="avg-strikes" class="avg-strikes"></div>
-      <button id="start-btn">▶ START</button>
-      <button id="intro-stats-btn">📊 Your stats · 🏆 Today's top 10</button>
+      <button id="start-btn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>START</button>
+      <button id="intro-stats-btn"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Your stats<span aria-hidden="true">·</span><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Today's top 10</button>
     </div>
   </div>
 
   <!-- VICTORY MODAL -->
   <div id="modal-overlay">
     <div id="victory-modal" role="dialog" aria-modal="true">
-      <h2>🎉 Chain Complete!</h2>
+      <h2>Chain Complete!</h2>
       <p id="win-sub">You solved today's WordFlow.</p>
+      <!-- The "chain complete" emblem: a green medal with rays behind it -->
+      <div class="emblem t-done" aria-hidden="true"><span class="medal t-done"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span></div>
       <!-- Strikes and (for today's puzzle) the day streak, side by side.
            The streak is the come-back-tomorrow hook, so it is always
            shown, even at 1. Past puzzles hide it: they don't count. -->
       <div class="win-stats">
         <div class="win-stat">
-          <div class="final-hints" id="final-hints">0</div>
-          <div class="final-hints-label">Strikes 🔴</div>
+          <div class="final-num" id="final-hints">0</div>
+          <div class="final-label">Strikes<svg class="ico strike" aria-hidden="true"><use href="#i-x"/></svg></div>
         </div>
         <div class="win-stat" id="win-streak-stat" hidden>
-          <div class="final-hints final-streak" id="final-streak">0</div>
-          <div class="final-hints-label">Day streak 🔥</div>
+          <div class="final-num final-streak" id="final-streak">0</div>
+          <div class="final-label">Day streak<svg class="ico flame" aria-hidden="true"><use href="#i-flame"/></svg></div>
         </div>
       </div>
       <!-- How this run compares to today's global average; filled in
@@ -1340,17 +2022,17 @@ var WORDFLOW_SEASON = (function () {
       <div class="win-line" id="win-percentile"></div>
       <div class="win-line gold" id="win-best"></div>
       <div class="rank-box" id="rank-box"></div>
-      <button id="share-btn">📤 Share Result</button>
-      <button id="open-stats-win">📊 Stats &amp; Top 10</button>
-      <button id="past-btn">⏪ Play past puzzles</button>
+      <button id="share-btn"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>Share Result</button>
+      <button id="open-stats-win"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stats &amp; Top 10</button>
+      <button id="past-btn"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>Play past puzzles</button>
       <!-- Sister game, launch card: shown on a player's first few wins
            in place of the quiet link below (see showSisterPromo). -->
       <div class="sister-card" id="sister-card" hidden>
         <a id="sister-card-link" href="https://dailywordspan.com/?from=wordflow">
-          <span class="sister-mark" aria-hidden="true"><span>W</span><i>•••</i><span>N</span></span>
+          <span class="sister-mark" aria-hidden="true"><span>W</span><i></i><i></i><i></i><span>N</span></span>
           <span><b>New: WordSpan</b>A 90-second word sprint. <em>Play today's ›</em></span>
         </a>
-        <button id="sister-dismiss" aria-label="Dismiss">✕</button>
+        <button id="sister-dismiss" aria-label="Dismiss"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
       <button id="close-modal">Close</button>
       <!-- Sister game. ?from=wordflow lets WordSpan count the click-throughs.
@@ -1363,7 +2045,7 @@ var WORDFLOW_SEASON = (function () {
        so only after today's puzzle is finished (see §2b). -->
   <div id="past-overlay">
     <div id="past-card" role="dialog" aria-modal="true" aria-label="Past puzzles">
-      <button id="past-close" aria-label="Close">✕</button>
+      <button id="past-close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 class="past-title">Past puzzles</h2>
       <div class="past-sub">Just for fun. These don't change your stats, streak or the top 10.</div>
       <div id="past-list"></div>
@@ -1373,10 +2055,10 @@ var WORDFLOW_SEASON = (function () {
   <!-- STATS & TOP 10 -->
   <div id="stats-overlay">
     <div id="stats-card" role="dialog" aria-modal="true" aria-label="Stats and leaderboard">
-      <button id="stats-close" aria-label="Close">✕</button>
+      <button id="stats-close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
       <div class="tabs" role="tablist">
-        <button class="tab active" role="tab" data-tab="mine" aria-selected="true">📊 Your stats</button>
-        <button class="tab" role="tab" data-tab="board" aria-selected="false">🏆 Top 10</button>
+        <button class="tab active" role="tab" data-tab="mine" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Your stats</button>
+        <button class="tab" role="tab" data-tab="board" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Top 10</button>
       </div>
       <div class="tab-panel" id="panel-mine" role="tabpanel"></div>
       <div class="tab-panel" id="panel-board" role="tabpanel" hidden></div>
@@ -2005,11 +2687,12 @@ if (PAST_DAY) {
 function renderBoard() {
   boardEl.innerHTML = "";
   puzzle.chain.forEach((word, i) => {
-    // Connector glyph between rows to suggest the chain linkage.
+    // A link of chain between rows (see paintLinks).
     if (i > 0) {
       const link = document.createElement("div");
       link.className = "chain-link";
-      link.textContent = "⛓";
+      link.dataset.link = i;       // it joins word i-1 to word i
+      link.append(icon("link"));
       boardEl.appendChild(link);
     }
 
@@ -2073,9 +2756,20 @@ function refreshRow(i) {
   });
 
   row.classList.toggle("focused", i === focusedIndex && !ws.solved);
+  paintLinks();
 }
 
 function refreshAllRows() { hiddenIndices.forEach(refreshRow); }
+
+/** A link turns gold once the words on both sides of it are solved
+    (the anchor word at the top always is). */
+function paintLinks() {
+  const solved = k => k === 0 || state.words[k].solved;
+  boardEl.querySelectorAll(".chain-link").forEach(link => {
+    const i = +link.dataset.link;
+    link.classList.toggle("on", solved(i - 1) && solved(i));
+  });
+}
 
 /* ==============================================================
    5. INPUT HANDLING (row focus + typing)
@@ -2224,11 +2918,13 @@ function solveWord(i, animate = true) {
   resetTimer();   // a solved word grants a fresh 15 seconds
 
   if (animate) {
-    // Staggered flip animation across the row's tiles.
+    // Staggered flip animation across the row's tiles, with a few
+    // green sparks off each one as it lands.
     const tiles = boardEl.querySelectorAll(`.word-row[data-index="${i}"] .tile`);
     tiles.forEach((t, idx) => {
       t.style.animationDelay = `${idx * 70}ms`;
       t.classList.add("flip");
+      setTimeout(() => fx.burst(t, "--green", 5, 110), idx * 70 + 220);
     });
   }
 
@@ -2295,12 +2991,17 @@ function revealNextLetter() {
   currentTyped = currentTyped.slice(1);
   ghostInput.value = currentTyped;   // keep mobile input in sync
   updateHintCounter(true);
+  flashStrike();
   saveState();
 
   // Fully revealed by hints → counts as solved.
   if (GIVEN_LETTERS + ws.hintLetters >= answer.length) solveWord(i);
   else {
     refreshRow(i);
+    // Gold sparks off the letter that was just revealed
+    const tile = boardEl.querySelector(
+      `.word-row[data-index="${i}"] .tile[data-pos="${GIVEN_LETTERS + ws.hintLetters - 1}"]`);
+    if (tile) fx.burst(tile, "--gold", 10, 120);
     resetTimer();   // every reveal grants a fresh 15 seconds, whether
                     // bought with the button or forced by the clock
   }
@@ -2349,7 +3050,7 @@ function positionTimer() {
     row.appendChild(hintBtnEl);
     timerEl.style.display = "flex";
     hintBadgeEl.style.display = "flex";
-    hintBtnEl.style.display = "block";
+    hintBtnEl.style.display = "flex";
   }
 }
 
@@ -2462,7 +3163,8 @@ async function loadAverageStrikes() {
     if (today && today.players > 0) {
       dailyAverage = today.strikes / today.players;
       dailyAverageIsReal = true;
-      el.textContent = `${PAST_DAY ? "That day's" : "Today's"} average: ${dailyAverage.toFixed(1)} strikes ✖`;
+      el.textContent = `${PAST_DAY ? "That day's" : "Today's"} average: ${dailyAverage.toFixed(1)} strikes `;
+      el.append(icon("x", "strike"));
       fillAverageComparison();   // modal may already be open (returning winner)
       return;
     }
@@ -2473,7 +3175,8 @@ async function loadAverageStrikes() {
     const yest = await (await fetch(`${STATS_DB}/daily/${yKey}.json`)).json();
     if (yest && yest.players > 0) {
       dailyAverage = yest.strikes / yest.players + 2;
-      el.textContent = `Today's average: ${dailyAverage.toFixed(1)} strikes ✖`;
+      el.textContent = `Today's average: ${dailyAverage.toFixed(1)} strikes `;
+      el.append(icon("x", "strike"));
       fillAverageComparison();   // modal may already be open (returning winner)
     }
     // Neither day has data: leave the line empty.
@@ -2580,6 +3283,150 @@ function el(tag, cls, text) {
   if (cls) e.className = cls;
   if (text !== undefined && text !== null) e.textContent = text;
   return e;
+}
+
+/** A drawn icon from the set at the top of <body>: icon("trophy"). */
+function icon(name, cls) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "ico" + (cls ? " " + cls : ""));
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(NS, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+}
+
+/* ==============================================================
+   7c-2. EFFECTS (the #fx canvas)
+   --------------------------------------------------------------
+   Two kinds of particle, both drawn on one canvas that covers the
+   screen:
+     spark     a dot of light thrown outward, which falls and fades
+     confetti  a paper rectangle that is shot up, then tumbles down
+   The loop runs only while something is alive, so an idle game
+   costs nothing. With "reduce motion" on, nothing is ever added.
+   Colors are read from the theme, by custom-property name.
+   ============================================================== */
+const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+const fx = (() => {
+  const canvas = document.getElementById("fx");
+  const ctx = canvas.getContext("2d");
+  let parts = [], running = false, last = 0, scale = 1;
+
+  function resize() {
+    scale = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * scale);
+    canvas.height = Math.round(window.innerHeight * scale);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const TURN = Math.PI * 2;
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const themeColor = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function add(p) {
+    p.age = 0;
+    parts.push(p);
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+  }
+
+  /** A dot of light: a bright core inside a faint halo. */
+  function dot(x, y, r, color, alpha) {
+    if (r <= 0 || alpha <= 0) return;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha * 0.22;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.8, 0, TURN); ctx.fill();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TURN); ctx.fill();
+  }
+
+  /* How each kind moves and is drawn. k runs 0 to 1 over its life. */
+  const draw = {
+    spark(p, dt, k) {
+      p.vy += p.g * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      dot(p.x, p.y, p.r * (1 - k * 0.6), p.color, 1 - k);
+    },
+    confetti(p, dt, k) {
+      p.vy += p.g * dt;
+      p.vx *= 1 - 2.2 * dt;      // the air slows it, so it floats down
+      p.vy *= 1 - 2.2 * dt;
+      p.x += (p.vx + Math.sin(p.age * p.wob + p.ph) * 45) * dt;
+      p.y += p.vy * dt;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1;
+      ctx.fillStyle = p.color;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot + p.spin * p.age);
+      ctx.scale(1, Math.cos(p.age * p.flip + p.ph));   // tumbling: the paper turns edge-on and back
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+  };
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    parts = parts.filter(p => {
+      if (p.wait > 0) { p.wait -= dt; return true; }
+      p.age += dt;
+      if (p.age >= p.life) return false;
+      draw[p.kind](p, dt, p.age / p.life);
+      return true;
+    });
+    if (parts.length) requestAnimationFrame(frame);
+    else { running = false; ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+  }
+
+  return {
+    /** A burst of sparks from the middle of a node that is on screen. */
+    burst(node, colorName, count = 14, power = 150) {
+      if (reduceMotion) return;
+      const b = node.getBoundingClientRect();
+      if (!b.width) return;      // hidden or not on the page: nowhere to burst from
+      const x = b.left + b.width / 2, y = b.top + b.height / 2, color = themeColor(colorName);
+      for (let i = 0; i < count; i++) {
+        const a = rand(0, TURN), v = rand(0.35, 1) * power;
+        add({ kind: "spark", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - power * 0.3,
+              g: 380, r: rand(1.3, 2.8), color, life: rand(0.4, 0.75), wait: 0 });
+      }
+    },
+
+    /** Win screen: two cannons of confetti, from the bottom corners. */
+    confetti(count = 130) {
+      if (reduceMotion) return;
+      const W = window.innerWidth, H = window.innerHeight;
+      const colors = ["--accent", "--accent-2", "--green", "--gold", "--red"].map(themeColor);
+      for (let i = 0; i < count; i++) {
+        const left = i % 2 === 0;
+        const a = (left ? rand(-82, -48) : rand(-132, -98)) * Math.PI / 180;   // up and inward
+        const v = rand(0.4, 1) * Math.min(2600, H * 2.9);
+        add({ kind: "confetti", x: left ? -10 : W + 10, y: H * 0.78,
+              vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 700,
+              w: rand(6, 10), h: rand(9, 15), rot: rand(0, TURN), spin: rand(-6, 6),
+              flip: rand(5, 11), wob: rand(2, 5), ph: rand(0, TURN),
+              color: colors[i % colors.length], life: rand(2.8, 4.4), wait: rand(0, 0.3) });
+      }
+    }
+  };
+})();
+
+/** A strike landed: the edges of the screen flash red once and the
+    strike counter throws sparks. */
+function flashStrike() {
+  const glow = document.getElementById("vignette");
+  glow.classList.remove("hit");
+  void glow.offsetWidth;          // restart the animation
+  glow.classList.add("hit");
+  fx.burst(hintBadgeEl, "--red", 10, 130);
 }
 
 /* ==============================================================
@@ -2943,7 +3790,9 @@ function fillRankBox(box, b) {
   box.textContent = "";
   box.classList.remove("claim");
   if (!b || !b.rank || b.rank > 10) return;
-  box.append(el("div", "rank-title", `🏆 You're #${b.rank} on today's top 10!`));
+  const title = el("div", "rank-title");
+  title.append(icon("trophy"), `You're #${b.rank} on today's top 10!`);
+  box.append(title);
 
   if (b.me.name && !editingName) {
     const line = el("div", "name-saved", "Listed as ");
@@ -2971,7 +3820,7 @@ function fillRankBox(box, b) {
 
   if (!b.me.name) {
     box.classList.add("claim");
-    box.append(el("div", "claim-hint", "Put your name on the board 👇"));
+    box.append(el("div", "claim-hint", "Put your name on the board"));
   }
   const form = el("form", "name-form");
   const input = el("input");
@@ -3046,7 +3895,7 @@ function renderMinePanel() {
 
   const grid = el("div", "stat-grid");
   [[st.played, "Played"], [st.avg.toFixed(1), "Avg strikes"],
-   [st.streak, "Streak 🔥"], [st.maxStreak, "Best streak"]].forEach(([v, label]) => {
+   [st.streak, "Streak"], [st.maxStreak, "Best streak"]].forEach(([v, label]) => {
     const cell = el("div");
     cell.append(el("div", "stat-num", v), el("div", "stat-label", label));
     grid.append(cell);
@@ -3121,9 +3970,13 @@ function buildTrend(h, days) {
   const wrap = el("div", "trend-wrap");
   wrap.innerHTML =
     `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your strikes over your last ${pts.length} games">` +
+      `<defs><linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">` +
+        `<stop offset="0" style="stop-color:var(--accent);stop-opacity:0.35"/>` +
+        `<stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>` +
       grid + labels +
+      (pts.length > 1 ? `<path d="${youPath}L${x(last).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z" style="fill:url(#trend-fill)"/>` : "") +
       (avgPath ? `<path d="${avgPath}" style="fill:none;stroke:var(--text-dim);stroke-width:2;stroke-dasharray:4 4"/>` : "") +
-      `<path d="${youPath}" style="fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>` +
+      `<path d="${youPath}" style="fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/>` +
       `<line class="cross" y1="${T}" y2="${H - B}" style="stroke:var(--text-dim);stroke-width:1;display:none"/>` +
       `<circle class="dot" r="4" cx="${x(last)}" cy="${y(pts[last].s)}" style="fill:var(--accent);stroke:var(--surface);stroke-width:2"/>` +
       `<rect x="0" y="0" width="${W}" height="${H}" style="fill:transparent"/>` +
@@ -3185,10 +4038,10 @@ function renderBoardPanel() {
       const mine = b.me && e.id === b.me.id;
       const tr = el("tr", mine ? "me" : null);
       const label = e.name || (mine ? "You" : "Anonymous");
-      tr.append(el("td", "rk", i + 1),
-                el("td", "nm" + (e.name ? "" : " anon"), label),
-                el("td", "sc", `${e.s} ✖`),
-                el("td", "tm", fmtTime(e.t)));
+      const rk = el("td", "rk"), sc = el("td", "sc", e.s);
+      rk.append(el("b", ["t-gold", "t-silver", "t-bronze"][i] || null, i + 1));   // medals for the first three
+      sc.append(icon("x"));
+      tr.append(rk, el("td", "nm" + (e.name ? "" : " anon"), label), sc, el("td", "tm", fmtTime(e.t)));
       table.append(tr);
     });
     p.append(table);
@@ -3246,13 +4099,14 @@ function fillAverageComparison() {
 }
 
 /** The day-streak stat beside Strikes (today's puzzle only) and the
-    "⭐ New personal best!" line. */
+    "New personal best!" line. */
 function fillWinNotes() {
   const streak = winNotes ? winNotes.streak : 0;
   document.getElementById("win-streak-stat").hidden = !streak;
   document.getElementById("final-streak").textContent = streak;
-  document.getElementById("win-best").textContent =
-    winNotes && winNotes.personalBest ? "⭐ New personal best!" : "";
+  const best = document.getElementById("win-best");
+  best.textContent = "";
+  if (winNotes && winNotes.personalBest) best.append(icon("star"), " New personal best!");
 }
 
 /* ---------- Sister game (WordSpan) ----------
@@ -3310,7 +4164,8 @@ function showVictoryModal() {
   fillBoardLines();
   overlay.classList.add("visible");
   if (WORDFLOW_SEASON === "fall") dropLeaves();
-  if (WORDFLOW_SEASON === "christmas") dropSnow();
+  else if (WORDFLOW_SEASON === "christmas") dropSnow();
+  else fx.confetti();
 }
 
 /** Drops a few autumn leaves from the top of the screen over the
@@ -3391,9 +4246,12 @@ function renderPastList() {
     }).format(new Date(key));
     const s = daily[key] && Number.isInteger(daily[key].s) ? daily[key].s
             : Number.isInteger(past[key]) ? past[key] : null;
-    row.append(el("span", "past-num", `#${off + 1}`), el("span", "past-date", date),
-               s === null ? el("span", "past-res todo", "Play ›")
-                          : el("span", "past-res", `✓ ${s} ✖`));
+    let res = el("span", "past-res todo", "Play ›");
+    if (s !== null) {             // finished: a check, then its strikes
+      res = el("span", "past-res");
+      res.append(icon("check"), s, icon("x", "strike"));
+    }
+    row.append(el("span", "past-num", `#${off + 1}`), el("span", "past-date", date), res);
     list.append(row);
   }
 }
@@ -3455,14 +4313,14 @@ document.getElementById("share-btn").addEventListener("click", async () => {
   const text = `${message}\n${GAME_URL}`;
   try {
     await navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard! 📋");
+    showToast("Copied to clipboard!");
   } catch (e) {
     // Fallback for older browsers / non-secure contexts.
     const ta = document.createElement("textarea");
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand("copy"); showToast("Copied to clipboard! 📋"); }
+    try { document.execCommand("copy"); showToast("Copied to clipboard!"); }
     catch (err) { showToast("Copy failed — please copy manually"); }
     document.body.removeChild(ta);
   }
@@ -3486,14 +4344,11 @@ updateHintCounter();
 
 const introOverlay = document.getElementById("intro-overlay");
 
-// Seasonal logo on the intro card (see SEASONAL THEME in <head>).
-if (WORDFLOW_SEASON) {
-  // Christmas shows the logo with no background square, so the page's
-  // falling snow is what sits behind it (see .intro-icon in the CSS).
-  document.querySelector(".intro-icon").src = WORDFLOW_SEASON === "christmas"
-    ? "wordflow-logo-christmas.png"
-    : `apple-touch-icon-${WORDFLOW_SEASON}.png`;
-}
+// The mark on the intro card is drawn by the page in the theme's own
+// colors (see .mark in the CSS). Christmas shows a picture in its
+// place: the snow-capped logo with no background square, so the
+// page's falling snow is what sits behind it.
+if (WORDFLOW_SEASON === "christmas") document.querySelector(".intro-icon").src = "wordflow-logo-christmas.png";
 if (WORDFLOW_SEASON === "christmas") document.getElementById("tagline-emoji").textContent = "🎄";
 const startBtn = document.getElementById("start-btn");
 
