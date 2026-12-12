@@ -43,9 +43,9 @@ The game is deliberately **not framed as competitive** — it can be played solo
 - Share uses the native share sheet on mobile (Web Share API) and clipboard-copy on desktop. Format:
   `WordFlow #<puzzleNumber> | Strikes: <N> 🔴 | Can you beat me?` + the game URL.
 - **Sister game (WordSpan).** Shown only once the puzzle on screen is solved, never before or during play, and not at all before WordSpan's launch day, 2026-12-12 Eastern. All three links go to `https://dailywordspan.com/?from=wordflow` (WordSpan counts those click-throughs).
-  - **Launch card**, between "Play past puzzles" and Close: "New: WordSpan. A 90-second word sprint. Play today's ›" with a close button. It shows on at most 3 different days per device and never again once it is clicked or dismissed (`wordflow-sister` in localStorage).
-  - **Quiet link**, the last line of the modal, whenever the card is not showing: "Now try today's **WordSpan** ›".
-  - **Footer line**, for after the modal is closed: "Done for today? Try **WordSpan** ›".
+  - **Poster**, on the win modal right under Share (made much bolder on 2026-12-12, at the user's request for an ad that is "much more visible and eye-catching"): a block filled with the accent color, a gold NEW badge pinned to its top edge, WordSpan's mark (white W and N tiles, gold dots lighting up across the gap), "WordSpan", "Our new 90-second word sprint" and a white "Play now" button. It pops in after the result, its glow breathes and a band of light crosses it. It shows on every win until it is clicked or dismissed with its ✕ (`wordflow-sister` in localStorage holds `{ done: true }`).
+  - **Button**, in the same place once the poster is clicked or dismissed: the mark and "Play WordSpan", outlined in the accent color.
+  - **Footer pill**, for after the modal is closed: an accent-filled pill with NEW, the mark and "Play WordSpan".
 
 ### Start screen (intro overlay)
 - Shown before play; the timer does NOT start until the player presses **START**.

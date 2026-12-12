@@ -1360,83 +1360,194 @@ var WORDFLOW_SEASON = (function () {
     margin-top: 12px;
     padding: 8px;
   }
-  /* The link to the sister game, WordSpan: quiet, last on the win screen */
-  .sister-link {
-    display: block;
-    margin-top: 6px;
-    color: var(--text-dim);
-    font-size: 0.8rem;
-    text-decoration: none;
-  }
-  .sister-link b { color: var(--accent); font-weight: 700; }
-  .sister-link[hidden] { display: none; }
-  /* The launch card for WordSpan: stands in for the quiet link above
-     on a player's first few wins, then retires for good (see
-     showSisterPromo). The whole card is the link; the ✕ sits on top. */
-  .sister-card {
-    position: relative;
-    margin-top: 12px;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background: linear-gradient(180deg, var(--surface-2), var(--surface));
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 18px var(--start-glow), inset 0 1px 0 var(--hairline);
-  }
-  .sister-card[hidden] { display: none; }
-  .sister-card a {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 38px 13px 14px;
-    text-align: left;
-    text-decoration: none;
-    color: var(--text-dim);
-    font-size: 0.85rem;
-    line-height: 1.4;
-  }
-  .sister-card b { display: block; color: var(--text); font-family: var(--display); font-size: 1rem; font-weight: 600; }
-  .sister-card em { font-style: normal; font-weight: 700; color: var(--accent); white-space: nowrap; }
-  /* WordSpan's mark, drawn small: two letter tiles with gold dots between */
-  .sister-mark { flex: none; display: flex; align-items: center; gap: 3px; }
+  /* ---------- THE WORDSPAN AD (the sister game) ----------
+     Shown only once the puzzle on screen is solved (see
+     showSisterPromo): a poster on the win screen, right under Share,
+     and a pill in the footer for after that screen is closed. They
+     are the only blocks filled with the accent color on those
+     screens, so they are what the eye lands on after the result. */
+
+  /* WordSpan's mark: two white letter tiles with gold dots lighting
+     up one after another across the gap. --m is the tile size. */
+  .sister-mark { --m: 38px; flex: none; display: inline-flex; align-items: center; gap: calc(var(--m) * 0.1); }
   .sister-mark span {
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
+    width: var(--m);
+    height: var(--m);
+    border-radius: calc(var(--m) * 0.27);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%),
-                linear-gradient(135deg, var(--accent), var(--accent-2));
-    box-shadow: 0 2px 0 var(--btn-edge), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-    color: #fff;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    background: linear-gradient(180deg, #fff, #e3e9fb);
+    box-shadow: 0 calc(var(--m) * 0.09) 0 rgba(0, 0, 0, 0.32), inset 0 1px 0 #fff;
+    color: var(--btn-edge);
+    text-shadow: none;
     font-family: var(--display);
-    font-size: 1rem;
+    font-size: calc(var(--m) * 0.6);
     font-weight: 700;
+    line-height: 1;
   }
   .sister-mark i {
-    width: 4px;
-    height: 4px;
+    width: calc(var(--m) * 0.15);
+    height: calc(var(--m) * 0.15);
     border-radius: 50%;
     background: var(--gold);
     box-shadow: 0 1px 0 var(--gold-edge);
+    animation: spanDot 1.5s ease-in-out infinite;
+  }
+  .sister-mark i:nth-of-type(2) { animation-delay: 0.18s; }
+  .sister-mark i:nth-of-type(3) { animation-delay: 0.36s; }
+  @keyframes spanDot {
+    0%, 55%, 100% { transform: scale(1); }
+    25%           { transform: scale(1.8); }
   }
   /* WordSpan's Christmas mark is a red W and a green N */
-  html[data-season="christmas"] .sister-mark span:last-child {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%),
-                linear-gradient(180deg, var(--ok-top), var(--ok-bot));
-    box-shadow: 0 2px 0 var(--ok-edge), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  html[data-season="christmas"] .sister-mark span:last-child { color: var(--ok-edge); }
+
+  /* The poster. The whole thing is the link; NEW and the ✕ sit on top. */
+  .sister-card {
+    position: relative;
+    margin: 20px 0 8px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 46%),
+                linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 4px 0 var(--btn-edge), 0 10px 26px var(--start-glow-2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .sister-card[hidden] { display: none; }
+  /* It pops in after the result has landed, then its glow breathes. */
+  #modal-overlay.visible .sister-card {
+    animation: sisterIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s both,
+               sisterGlow 2.4s ease-in-out 1.5s infinite;
+  }
+  @keyframes sisterIn { from { opacity: 0; transform: translateY(12px) scale(0.84); } }
+  @keyframes sisterGlow {
+    50% {
+      box-shadow: 0 4px 0 var(--btn-edge), 0 10px 44px 6px var(--start-glow-2),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+  }
+  .sister-card a {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+    padding: 18px 14px 15px;
+    text-align: left;
+    text-decoration: none;
+    color: #fff;
+  }
+  .sister-card a::after {   /* the same band of light that crosses START and Share */
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transform: translateX(-130%);
+    animation: sheen 3.4s ease-in-out 1.9s infinite;
+    pointer-events: none;
+  }
+  .sister-head { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .sister-card b {
+    font-family: var(--display);
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.3px;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  }
+  .sister-pitch {
+    display: block;
+    margin-top: 9px;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.94);
+  }
+  .sister-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 11px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #fff, #e3e9fb);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.32), inset 0 1px 0 #fff;
+    color: var(--btn-edge);
+    font-family: var(--display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .sister-cta .ico { width: 0.85em; height: 0.85em; animation: ctaNudge 1.2s ease-in-out infinite; }
+  @keyframes ctaNudge { 50% { transform: translateX(4px); } }
+  .sister-card a:active .sister-cta { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32), inset 0 1px 0 #fff; }
+  .sister-new, .sister-tag {
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--gold-top), var(--gold-bot));
+    box-shadow: 0 2px 0 var(--gold-edge), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    color: var(--gold-ink);
+    text-shadow: none;
+    font-family: var(--display);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .sister-new {   /* pinned across the poster's top edge */
+    position: absolute;
+    top: -11px;
+    left: 14px;
+    z-index: 1;
+    padding: 5px 11px 4px;
+    font-size: 0.75rem;
+    letter-spacing: 1.4px;
+    transform: rotate(-4deg);
+    box-shadow: 0 2px 0 var(--gold-edge), 0 5px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    pointer-events: none;
   }
   #sister-dismiss {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 3px;
+    right: 3px;
+    z-index: 1;
     width: 34px;
     height: 34px;
     padding: 0;
     background: transparent;
-    color: var(--text-dim);
-    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.8rem;
   }
+  @media (max-width: 350px) {
+    .sister-card .sister-mark { --m: 30px; }
+    .sister-card b { font-size: 1.4rem; }
+    .sister-head { gap: 9px; }
+    .sister-pitch { font-size: 0.82rem; }
+  }
+  /* Once the poster has been clicked or dismissed, this button holds
+     its place under Share: quieter, but still a button. */
+  .sister-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 16px var(--start-glow), inset 0 1px 0 var(--hairline);
+    color: var(--text);
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-decoration: none;
+  }
+  .sister-link .sister-mark { --m: 24px; }
+  .sister-link[hidden] { display: none; }
 
   /* Win-screen extras: percentile, personal best, and the
      leaderboard rank with its name form. Every line is empty (and
@@ -1711,15 +1822,46 @@ var WORDFLOW_SEASON = (function () {
     padding: 8px 14px;
   }
   #footer-past-btn[hidden] { display: none; }
-  /* Sister-game line under a finished puzzle (see showSisterPromo) */
+  /* The WordSpan ad under a finished puzzle (see showSisterPromo): a
+     pill in the accent color, the brightest thing in the footer. */
   #footer-sister {
-    display: block;
-    margin: 0 auto 10px;
-    color: var(--text-dim);
-    font-size: 0.85rem;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: fit-content;
+    margin: 4px auto 14px;
+    padding: 8px 18px 8px 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 58%),
+                linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 3px 0 var(--btn-edge), 0 8px 20px var(--start-glow-2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    color: #fff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
     text-decoration: none;
   }
-  #footer-sister b { color: var(--accent); font-weight: 700; }
+  #footer-sister::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transform: translateX(-130%);
+    animation: sheen 3.8s ease-in-out 1.2s infinite;
+    pointer-events: none;
+  }
+  #footer-sister:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-edge), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+  #footer-sister .sister-mark { --m: 24px; }
+  #footer-sister .ico { width: 0.8em; height: 0.8em; }
+  .sister-tag { padding: 4px 8px 3px; font-size: 0.68rem; letter-spacing: 1px; }
   #footer-sister[hidden] { display: none; }
 
   /* Strike distribution: one column per strike count, 10+ pooled */
@@ -1876,6 +2018,8 @@ var WORDFLOW_SEASON = (function () {
     .rank-box.claim, .rank-box.claim input, .tile.typed, .tile.hinted, .chain-link.on,
     #intro-card > *, #intro-card > .mark, #intro-card > .intro-icon,
     #start-btn::after, #share-btn::after, .medal::after,
+    .sister-mark i, .sister-card a::after, .sister-cta .ico, #footer-sister::after,
+    #modal-overlay.visible .sister-card,
     #modal-overlay.visible .emblem::before, #modal-overlay.visible .emblem .medal { animation: none; }
   }
 </style>
@@ -1933,7 +2077,7 @@ var WORDFLOW_SEASON = (function () {
     <!-- Unhidden by JS once today's puzzle is solved (see §2b) -->
     <button id="footer-past-btn" hidden><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>Play past puzzles</button>
     <!-- Sister game: only once the puzzle on screen is solved -->
-    <a id="footer-sister" href="https://dailywordspan.com/?from=wordflow" hidden>Done for today? Try <b>WordSpan</b> ›</a>
+    <a id="footer-sister" href="https://dailywordspan.com/?from=wordflow" hidden><span class="sister-tag">NEW</span><span class="sister-mark" aria-hidden="true"><span>W</span><i></i><i></i><i></i><span>N</span></span>Play WordSpan<svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></a>
     A new puzzle every day <span id="tagline-emoji"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg></span>
   </footer>
 
@@ -2023,21 +2167,23 @@ var WORDFLOW_SEASON = (function () {
       <div class="win-line gold" id="win-best"></div>
       <div class="rank-box" id="rank-box"></div>
       <button id="share-btn"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>Share Result</button>
-      <button id="open-stats-win"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stats &amp; Top 10</button>
-      <button id="past-btn"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>Play past puzzles</button>
-      <!-- Sister game, launch card: shown on a player's first few wins
-           in place of the quiet link below (see showSisterPromo). -->
+      <!-- The WordSpan ad, right under Share (see showSisterPromo).
+           ?from=wordflow lets WordSpan count the click-throughs. The
+           poster shows until it is clicked or dismissed; after that
+           the button below it holds the same place. -->
       <div class="sister-card" id="sister-card" hidden>
+        <span class="sister-new" aria-hidden="true">NEW</span>
         <a id="sister-card-link" href="https://dailywordspan.com/?from=wordflow">
-          <span class="sister-mark" aria-hidden="true"><span>W</span><i></i><i></i><i></i><span>N</span></span>
-          <span><b>New: WordSpan</b>A 90-second word sprint. <em>Play today's ›</em></span>
+          <span class="sister-head"><span class="sister-mark" aria-hidden="true"><span>W</span><i></i><i></i><i></i><span>N</span></span><b>WordSpan</b></span>
+          <span class="sister-pitch">Our new 90-second word sprint</span>
+          <span class="sister-cta"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Play now</span>
         </a>
         <button id="sister-dismiss" aria-label="Dismiss"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
+      <a class="sister-link" id="sister-link" href="https://dailywordspan.com/?from=wordflow" hidden><span class="sister-mark" aria-hidden="true"><span>W</span><i></i><i></i><i></i><span>N</span></span>Play WordSpan</a>
+      <button id="open-stats-win"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Stats &amp; Top 10</button>
+      <button id="past-btn"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>Play past puzzles</button>
       <button id="close-modal">Close</button>
-      <!-- Sister game. ?from=wordflow lets WordSpan count the click-throughs.
-           Hidden until WordSpan's launch day (see showSisterPromo). -->
-      <a class="sister-link" id="sister-link" href="https://dailywordspan.com/?from=wordflow" hidden>Now try today's <b>WordSpan</b> ›</a>
     </div>
   </div>
 
@@ -4109,17 +4255,16 @@ function fillWinNotes() {
   if (winNotes && winNotes.personalBest) best.append(icon("star"), " New personal best!");
 }
 
-/* ---------- Sister game (WordSpan) ----------
+/* ---------- The WordSpan ad (the sister game) ----------
    Only ever shown once the puzzle on screen is solved, never before
    or during play:
-   - a launch card on the win screen, on at most SISTER_CARD_DAYS
-     different days, and never again once it is clicked or dismissed;
-   - otherwise the quiet link on the last line of the win screen;
-   - one line in the footer, for after the win screen is closed.
+   - a poster on the win screen, under Share, until the player clicks
+     it or dismisses it;
+   - after that, a button in the same place;
+   - a pill in the footer, for after the win screen is closed.
    Nothing shows before WordSpan's first puzzle (Eastern date). */
-const SISTER_KEY = "wordflow-sister";   // { n: days the card was shown, last: the latest of them, done: retired }
+const SISTER_KEY = "wordflow-sister";   // { done: true } once the poster is clicked or dismissed
 const SISTER_LAUNCH = "2026-12-12";
-const SISTER_CARD_DAYS = 3;
 
 function loadSister() {
   try {
@@ -4129,22 +4274,18 @@ function loadSister() {
 }
 
 function saveSister(s) {
-  try { localStorage.setItem(SISTER_KEY, JSON.stringify(s)); } catch (e) { /* card just shows again */ }
+  try { localStorage.setItem(SISTER_KEY, JSON.stringify(s)); } catch (e) { /* poster just shows again */ }
 }
 
 function showSisterPromo() {
   const live = todayKey >= SISTER_LAUNCH;
-  const s = loadSister();
-  const seen = Number.isInteger(s.n) ? s.n : 0;
-  // Reopening the win screen on a day already counted keeps the card.
-  const card = live && !s.done && (s.last === todayKey || seen < SISTER_CARD_DAYS);
-  if (card && s.last !== todayKey) saveSister({ n: seen + 1, last: todayKey });
+  const card = live && !loadSister().done;
   document.getElementById("sister-card").hidden = !card;
   document.getElementById("sister-link").hidden = !live || card;
   document.getElementById("footer-sister").hidden = !live;
 }
 
-/** Clicked or dismissed: the card has done its job, the quiet link takes over. */
+/** Clicked or dismissed: the poster has done its job, the button takes over. */
 function retireSisterCard() {
   saveSister({ ...loadSister(), done: true });
   showSisterPromo();
